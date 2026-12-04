@@ -1,0 +1,11 @@
+{
+  "name": "Programa una canción",
+  "short_name": "Programa una canción",
+  "description": "Aprende a programar haciendo música.",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#353445",
+  "theme_color": "#353445",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

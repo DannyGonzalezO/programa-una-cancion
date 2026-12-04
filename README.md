@@ -8,6 +8,13 @@ Programa utilizado para el curso "Programa una canción". Plataforma web tipo Tu
 - Multicelda: pestañas Melodía / Armonía / Ritmo, celdas con título editable, reproducir una celda o todo en paralelo, loop y tempo. Los sonidos de batería se sintetizan (sin archivos). El proyecto se guarda en el navegador (localStorage).
 - Piano roll con cuadrícula de tiempos (compás / tiempo / medio tiempo), nombres de variables y octavas extra.
 
+## Uso sin internet (PWA)
+Al abrir la web por primera vez, un service worker descarga todo el sitio (≈14 MB, casi todo Python/Pyodide) y la barra superior muestra el progreso: **«✔ Listo para usar sin internet»** indica que el equipo ya puede trabajar sin conexión. Las versiones nuevas se descargan en segundo plano y se activan al cerrar todas las pestañas de la aplicación.
+Solo funciona en la versión compilada (`npm run build`) y servida por HTTPS o `localhost`.
+
+## Publicación
+`npm run build` genera la carpeta `dist/`, que se puede alojar en cualquier hosting estático con HTTPS. Si se sirve desde una subcarpeta: `BASE_PATH=/mi-ruta/ npm run build`.
+
 ## Comandos
 ```
 npm install
@@ -23,7 +30,7 @@ node scripts/test-engine.mjs   # prueba del preludio de Python en Node
 - `src/ui/PianoRoll.tsx`: piano roll.
 
 ## Hoja de ruta
-2. ✔ Multicelda y grupos · pendiente: vista Arreglo (inicio y repeticiones por celda; el modelo ya los soporta) y caché offline (PWA).
+2. ✔ Multicelda y grupos · caché offline ✔ · pendiente: vista Arreglo (inicio y repeticiones por celda; el modelo ya los soporta).
 3. Laboratorio: instrumentos tocables y visualizador programable.
 4. Grabación y transcripción a código.
 5. Actividades (JSON de lecciones y validadores).

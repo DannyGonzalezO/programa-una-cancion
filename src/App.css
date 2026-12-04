@@ -65,3 +65,6 @@
 .pad i{font-style:normal;font-size:12px;font-weight:bold;border:1px solid currentColor;padding:0 5px;margin-top:2px;background:var(--field)}
 .pad.sounding{background:#00B76C}
 .pad.down{background:var(--pink);box-shadow:inset 1px 1px 0 var(--lo),inset -1px -1px 0 var(--hi)}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:2px 8px;border:1px solid var(--edge);background:var(--field);box-shadow:inset 1px 1px 0 var(--lo)}
+.chip.ok{background:#00B76C;color:#282733;font-weight:bold}
+.chip.bad{background:#FFF0C2}

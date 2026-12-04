@@ -3,12 +3,31 @@ import { runCode } from './engine/runner'
 import { play, setBpm, setLoop, stop, update } from './engine/sequencer'
 import { localBeat, type CellTrack } from './engine/timeline'
 import type { NoteEvent } from './engine/types'
+import { useOffline, type OfflineState } from './offline'
 import { loadProject, newCell, saveProject } from './project/store'
 import { GROUPS, GROUP_COLOR, GROUP_LABEL, instrumentOf, type Cell, type Group, type Project } from './project/types'
 import { CellView, type CellResult } from './ui/CellView'
 import { DrumPads } from './ui/DrumPads'
 import { Piano } from './ui/Piano'
 import './App.css'
+
+function OfflineChip({ state, retry }: { state: OfflineState; retry: () => void }) {
+  let text: string, cls = ''
+  switch (state.kind) {
+    case 'ready': text = '✔ Listo para usar sin internet'; cls = 'ok'; break
+    case 'installing': text = `Preparando para usar sin internet… ${state.done}/${state.total} archivos (${Math.round((state.done / Math.max(1, state.total)) * 100)} %)`; break
+    case 'checking': text = 'Comprobando descarga sin internet…'; break
+    case 'error': text = `Sin preparar para uso sin internet: ${state.message}`; cls = 'bad'; break
+    case 'unsupported': text = 'Este navegador no permite trabajar sin internet'; cls = 'bad'; break
+    default: text = 'Modo desarrollo (sin caché offline)'
+  }
+  return (
+    <span className={`chip ${cls}`} role="status">
+      {text}
+      {state.kind === 'error' && <button className="btn" onClick={retry}>Reintentar</button>}
+    </span>
+  )
+}
 
 type Mode = 'all' | string // 'all' = todo el proyecto; otro valor = id de una celda en solitario
 
@@ -21,6 +40,7 @@ export default function App() {
   const [active, setActive] = useState<Record<string, NoteEvent[]>>({})
   const [loop, setLoopState] = useState(false)
   const [showVars, setShowVars] = useState(true)
+  const offline = useOffline()
   const modeRef = useRef<Mode | null>(null)
   const lastCode = useRef<Record<string, string>>({})
   const resultsRef = useRef(results)
@@ -118,6 +138,7 @@ export default function App() {
         <button className="btn" onClick={finish}>Detener</button>
         <button className={`btn ${loop ? 'on' : ''}`} aria-pressed={loop} onClick={toggleLoop}>Loop</button>
         <label>Tempo <input className="sk num" type="number" min={40} max={240} value={project.bpm} onChange={(e) => setProject((p) => ({ ...p, bpm: Math.max(40, Math.min(240, Number(e.target.value) || 100)) }))} /> bpm</label>
+        <OfflineChip state={offline.state} retry={offline.retry} />
         <label><input type="checkbox" checked={showVars} onChange={(e) => setShowVars(e.target.checked)} /> Nombres de variables</label>
       </div>
 
