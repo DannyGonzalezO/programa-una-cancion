@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { runCode } from './engine/runner'
-import { play, setLoop, stop } from './engine/sequencer'
+import { play, setLoop, stop, update } from './engine/sequencer'
 import type { NoteEvent, RunResult } from './engine/types'
 import { Piano } from './ui/Piano'
 import { PianoRoll } from './ui/PianoRoll'
@@ -31,13 +31,18 @@ export default function App() {
   const [loop, setLoopState] = useState(false)
   const [busy, setBusy] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const isPlaying = useRef(false)
   const taRef = useRef<HTMLTextAreaElement>(null)
 
   // Ejecuta el código al abrir y al editar (con espera) para mostrar las notas sin reproducir.
   useEffect(() => {
     let cancelled = false
     const t = setTimeout(() => {
-      runCode(code).then((r) => { if (!cancelled) { setResult(r); setLoadError(null) } })
+      runCode(code).then((r) => {
+        if (cancelled) return
+        setResult(r); setLoadError(null)
+        if (isPlaying.current && r.ok) update(r.events, r.totalBeats) // el sonido sigue al código en vivo
+      })
         .catch((err) => { if (!cancelled) setLoadError(err instanceof Error ? err.message : String(err)) })
     }, 400)
     return () => { cancelled = true; clearTimeout(t) }
@@ -60,14 +65,15 @@ export default function App() {
     setBusy(false)
     setResult(r)
     if (!r.ok) return
+    isPlaying.current = true
     await play(r.events, r.totalBeats, bpm, {
       onBeat: setBeat,
       onActive: setActive,
-      onEnd: () => { stop(); setBeat(null); setActive([]) },
+      onEnd: () => { isPlaying.current = false; stop(); setBeat(null); setActive([]) },
     }, loop)
   }
   const toggleLoop = () => { setLoopState(!loop); setLoop(!loop) }
-  const onStop = () => { stop(); setBeat(null); setActive([]) }
+  const onStop = () => { isPlaying.current = false; stop(); setBeat(null); setActive([]) }
 
   return (
     <div className="win app">

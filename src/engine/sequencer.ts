@@ -33,31 +33,54 @@ export function setLoop(on: boolean) {
   }
 }
 
+let bpmNow = 100
+let currentEvents: NoteEvent[] = []
+
+/** Programa los eventos en el transporte (reemplaza lo anterior) y ajusta el fin / loop. */
+function schedule(events: NoteEvent[], totalBeats: number) {
+  const transport = Tone.getTransport()
+  transport.cancel(0)
+  endId = null
+  currentEvents = events
+  endAt = totalBeats
+  events.forEach((e) => {
+    transport.schedule((time) => {
+      synth!.triggerAttackRelease(e.pitches.map(midiToName), e.duration * (60 / bpmNow), time)
+    }, ticks(e.start))
+  })
+  transport.loopStart = 0
+  transport.loopEnd = ticks(totalBeats)
+  if (!transport.loop) {
+    if (transport.ticks >= Math.round(totalBeats * transport.PPQ)) onEndCb?.() // la pieza nueva es más corta que la posición actual
+    else scheduleEnd()
+  }
+}
+
 export async function play(events: NoteEvent[], totalBeats: number, bpm: number, h: PlayHandlers, loop = false) {
   await Tone.start()
   stop()
   if (totalBeats <= 0) { h.onEnd(); return }
   synth ??= new Tone.PolySynth(Tone.Synth).toDestination()
   const transport = Tone.getTransport()
+  bpmNow = bpm
   transport.bpm.value = bpm
-  events.forEach((e) => {
-    transport.schedule((time) => {
-      synth!.triggerAttackRelease(e.pitches.map(midiToName), e.duration * (60 / bpm), time)
-    }, ticks(e.start))
-  })
-  transport.loopStart = 0
-  transport.loopEnd = ticks(totalBeats)
   onEndCb = h.onEnd
-  endAt = totalBeats
-  setLoop(loop)
+  transport.loop = loop
+  schedule(events, totalBeats)
   const tick = () => {
     const beat = transport.ticks / transport.PPQ
     h.onBeat(beat)
-    h.onActive(events.filter((e) => beat >= e.start && beat < e.start + e.duration))
+    h.onActive(currentEvents.filter((e) => beat >= e.start && beat < e.start + e.duration))
     raf = requestAnimationFrame(tick)
   }
   transport.start()
   tick()
+}
+
+/** Cambia la música mientras suena, sin reiniciar: la posición actual se mantiene. */
+export function update(events: NoteEvent[], totalBeats: number) {
+  if (!onEndCb || totalBeats <= 0) return
+  schedule(events, totalBeats)
 }
 
 export function stop() {
