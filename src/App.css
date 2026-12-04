@@ -68,3 +68,21 @@
 .chip{display:inline-flex;align-items:center;gap:8px;padding:2px 8px;border:1px solid var(--edge);background:var(--field);box-shadow:inset 1px 1px 0 var(--lo)}
 .chip.ok{background:#00B76C;color:#282733;font-weight:bold}
 .chip.bad{background:#FFF0C2}
+.muted{color:var(--muted)}
+.seg{display:inline-flex}
+.stepper{display:inline-flex;align-items:center;gap:6px}
+.step-val{min-width:30px;height:22px;display:inline-flex;align-items:center;justify-content:center}
+.btn.sq:disabled{opacity:.5;cursor:default}
+.gb{border:1px solid var(--lo);box-shadow:1px 1px 0 var(--hi);padding:8px;display:flex;flex-direction:column;gap:8px}
+.arrangement{display:flex;flex-direction:column;gap:10px}
+.arr-title{font-size:14px}
+.arr-row{display:flex;gap:8px;align-items:stretch}
+.arr-label{flex:0 0 150px;display:flex;align-items:center;gap:6px;font-weight:bold;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.arr-ruler{flex:1;display:flex}
+.arr-ruler div{flex:1;min-width:0;font-size:11px;padding-left:3px;border-left:1px solid var(--lo)}
+.arr-lane{flex:1;position:relative;height:40px;overflow:hidden}
+.arr-clip{position:absolute;top:5px;bottom:5px;box-sizing:border-box;padding:0 8px;display:flex;align-items:center;border:1px solid var(--edge);color:#282733;font-size:11px;font-weight:bold;white-space:nowrap;overflow:hidden}
+.arr-playhead{position:absolute;top:0;bottom:0;width:2px;background:var(--act)}
+.arr-adjust{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:4px 0;border-top:1px solid var(--lo)}
+.arr-name{display:inline-flex;align-items:center;gap:8px;flex:1 1 220px}
+.arr-end{min-width:150px}

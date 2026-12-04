@@ -6,6 +6,7 @@ import type { NoteEvent } from './engine/types'
 import { useOffline, type OfflineState } from './offline'
 import { loadProject, newCell, saveProject } from './project/store'
 import { GROUPS, GROUP_COLOR, GROUP_LABEL, instrumentOf, type Cell, type Group, type Project } from './project/types'
+import { ArrangementView } from './ui/ArrangementView'
 import { CellView, type CellResult } from './ui/CellView'
 import { DrumPads } from './ui/DrumPads'
 import { Piano } from './ui/Piano'
@@ -14,7 +15,7 @@ import './App.css'
 function OfflineChip({ state, retry }: { state: OfflineState; retry: () => void }) {
   let text: string, cls = ''
   switch (state.kind) {
-    case 'ready': text = '✔ Listo para usar sin internet'; cls = 'ok'; break
+    case 'ready': return null // todo descargado: no hace falta mostrar nada
     case 'installing': text = `Preparando para usar sin internet… ${state.done}/${state.total} archivos (${Math.round((state.done / Math.max(1, state.total)) * 100)} %)`; break
     case 'checking': text = 'Comprobando descarga sin internet…'; break
     case 'error': text = `Sin preparar para uso sin internet: ${state.message}`; cls = 'bad'; break
@@ -34,6 +35,7 @@ type Mode = 'all' | string // 'all' = todo el proyecto; otro valor = id de una c
 export default function App() {
   const [project, setProject] = useState<Project>(loadProject)
   const [results, setResults] = useState<Record<string, CellResult>>({})
+  const [view, setView] = useState<'celdas' | 'arreglo'>('celdas')
   const [group, setGroup] = useState<Group>('melodia')
   const [mode, setMode] = useState<Mode | null>(null)
   const [beat, setBeat] = useState<number | null>(null)
@@ -138,10 +140,22 @@ export default function App() {
         <button className="btn" onClick={finish}>Detener</button>
         <button className={`btn ${loop ? 'on' : ''}`} aria-pressed={loop} onClick={toggleLoop}>Loop</button>
         <label>Tempo <input className="sk num" type="number" min={40} max={240} value={project.bpm} onChange={(e) => setProject((p) => ({ ...p, bpm: Math.max(40, Math.min(240, Number(e.target.value) || 100)) }))} /> bpm</label>
+        <span className="seg" role="group" aria-label="Vista">
+          <button className={`btn ${view === 'celdas' ? 'on' : ''}`} aria-pressed={view === 'celdas'} onClick={() => setView('celdas')}>Celdas</button>
+          <button className={`btn ${view === 'arreglo' ? 'on' : ''}`} aria-pressed={view === 'arreglo'} onClick={() => setView('arreglo')}>Arreglo</button>
+        </span>
         <OfflineChip state={offline.state} retry={offline.retry} />
         <label><input type="checkbox" checked={showVars} onChange={(e) => setShowVars(e.target.checked)} /> Nombres de variables</label>
       </div>
 
+      {view === 'arreglo' ? (
+        <ArrangementView
+          cells={project.cells} results={results} beat={mode === 'all' ? beat : null}
+          playingId={mode !== null && mode !== 'all' ? mode : null}
+          onChange={patchCell} onPlay={(id) => void start(id)}
+        />
+      ) : (
+        <>
       <div className="tabs" role="tablist" aria-label="Grupos de celdas">
         {GROUPS.map((g) => (
           <button key={g} role="tab" aria-selected={group === g} className={`tab ${group === g ? 'sel' : ''}`} style={{ borderTopColor: group === g ? GROUP_COLOR[g] : undefined }} onClick={() => setGroup(g)}>
@@ -161,8 +175,10 @@ export default function App() {
           />
         ))}
       </div>
+        </>
+      )}
 
-      <div className="piano-wrap">
+      {view === 'celdas' && <div className="piano-wrap">
         {group === 'ritmo' ? (
           <>
             <div className="piano-title">Batería — haz clic o usa el teclado del computador (número = sonido para playNote, letra = tecla)</div>
@@ -174,7 +190,7 @@ export default function App() {
             <Piano playing={soundingPitches} />
           </>
         )}
-      </div>
+      </div>}
     </div>
   )
 }
