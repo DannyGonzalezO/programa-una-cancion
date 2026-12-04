@@ -1,23 +1,27 @@
 // Worker: carga Pyodide una vez y ejecuta código de estudiantes sin bloquear la UI.
+// Los archivos de Pyodide se sirven localmente desde /pyodide/ (ver scripts/copy-pyodide.mjs).
 import { loadPyodide, type PyodideInterface } from 'pyodide'
 import prelude from './prelude.py?raw'
 import type { RunResult } from './types'
 
-const INDEX_URL = 'https://cdn.jsdelivr.net/pyodide/v0.29.3/full/'
-let pyodide: PyodideInterface | null = null
+const INDEX_URL = new URL(`${import.meta.env.BASE_URL}pyodide/`, self.location.origin).href
+const post = (m: unknown) => (self as unknown as Worker).postMessage(m)
 
-async function init() {
+let pyodide: PyodideInterface | null = null
+const ready = (async () => {
   pyodide = await loadPyodide({ indexURL: INDEX_URL })
   await pyodide.runPythonAsync(prelude)
-}
-const ready = init()
+})()
+ready.catch((err) => post({ id: -1, loadError: String(err) }))
 
 self.onmessage = async (e: MessageEvent<{ id: number; code: string }>) => {
-  await ready
   const { id, code } = e.data
-  pyodide!.globals.set('_src', code)
-  const json = pyodide!.runPython('run_student_code(_src)') as string
-  const result: RunResult = JSON.parse(json)
-  ;(self as unknown as Worker).postMessage({ id, result })
+  try {
+    await ready
+    pyodide!.globals.set('_src', code)
+    const result: RunResult = JSON.parse(pyodide!.runPython('run_student_code(_src)') as string)
+    post({ id, result })
+  } catch (err) {
+    post({ id, loadError: String(err) })
+  }
 }
-;(self as unknown as Worker).postMessage({ id: -1, result: null }) // señal de carga iniciada

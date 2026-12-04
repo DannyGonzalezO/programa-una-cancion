@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { runCode } from './engine/runner'
 import { play, stop } from './engine/sequencer'
 import type { NoteEvent, RunResult } from './engine/types'
@@ -28,14 +28,33 @@ export default function App() {
   const [octUp, setOctUp] = useState(0)
   const [octDown, setOctDown] = useState(0)
   const [busy, setBusy] = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const taRef = useRef<HTMLTextAreaElement>(null)
+
+  // Ejecuta el código al abrir y al editar (con espera) para mostrar las notas sin reproducir.
+  useEffect(() => {
+    let cancelled = false
+    const t = setTimeout(() => {
+      runCode(code).then((r) => { if (!cancelled) { setResult(r); setLoadError(null) } })
+        .catch((err) => { if (!cancelled) setLoadError(err instanceof Error ? err.message : String(err)) })
+    }, 400)
+    return () => { cancelled = true; clearTimeout(t) }
+  }, [code])
 
   const activeLines = useMemo(() => new Set(active.map((e) => e.line)), [active])
   const lines = code.split('\n')
 
   const onPlay = async () => {
     setBusy(true)
-    const r = await runCode(code)
+    setLoadError(null)
+    let r: RunResult
+    try {
+      r = await runCode(code)
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : String(err))
+      setBusy(false)
+      return
+    }
     setBusy(false)
     setResult(r)
     if (!r.ok) return
@@ -51,7 +70,7 @@ export default function App() {
     <div className="win app">
       <div className="ttl">Programa tu música — prototipo (fase 1)</div>
       <div className="toolbar">
-        <button className="btn" onClick={onPlay} disabled={busy}>{busy ? 'Cargando Python…' : 'Reproducir'}</button>
+        <button className="btn" onClick={onPlay} disabled={busy}>{busy ? 'Ejecutando…' : 'Reproducir'}</button>
         <button className="btn" onClick={onStop}>Detener</button>
         <label><input type="checkbox" checked={showVars} onChange={(e) => setShowVars(e.target.checked)} /> Nombres de variables</label>
         <span>Octavas arriba <button className="btn sq" onClick={() => setOctUp(Math.max(0, octUp - 1))}>−</button> {octUp} <button className="btn sq" onClick={() => setOctUp(Math.min(2, octUp + 1))}>+</button></span>
@@ -66,6 +85,7 @@ export default function App() {
         </div>
         <div className="roll-wrap">
           <PianoRoll events={result?.events ?? []} totalBeats={result?.totalBeats ?? 4} beat={beat} active={active} showVars={showVars} octUp={octUp} octDown={octDown} />
+          {loadError && <div className="error">{loadError}</div>}
           {result && !result.ok && <div className="error">{result.error?.type}: {result.error?.message}{result.error?.line ? ` (línea ${result.error.line})` : ''}</div>}
         </div>
       </div>
