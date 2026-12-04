@@ -1,0 +1,20 @@
+export interface NoteEvent {
+  pitches: number[]
+  start: number // en tiempos (negras)
+  duration: number
+  line: number // línea del código que lo generó (1-based)
+  name: string | null // variable usada como nota, si la hay
+}
+
+export interface RunError {
+  type: string
+  message: string
+  line: number | null
+}
+
+export interface RunResult {
+  ok: boolean
+  events: NoteEvent[]
+  totalBeats: number
+  error?: RunError
+}
