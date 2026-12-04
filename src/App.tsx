@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { runCode } from './engine/runner'
 import { play, stop } from './engine/sequencer'
 import type { NoteEvent, RunResult } from './engine/types'
+import { Piano } from './ui/Piano'
 import { PianoRoll } from './ui/PianoRoll'
 import './App.css'
 
@@ -88,6 +89,10 @@ export default function App() {
           {loadError && <div className="error">{loadError}</div>}
           {result && !result.ok && <div className="error">{result.error?.type}: {result.error?.message}{result.error?.line ? ` (línea ${result.error.line})` : ''}</div>}
         </div>
+      </div>
+      <div className="piano-wrap">
+        <div className="piano-title">Piano — haz clic o usa el teclado del computador (número = nota, letra = tecla)</div>
+        <Piano playing={active.flatMap((e) => e.pitches)} />
       </div>
     </div>
   )

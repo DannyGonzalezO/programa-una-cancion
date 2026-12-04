@@ -31,3 +31,14 @@
 .roll-note.on{background:var(--act);color:#fff}
 .roll-playhead{position:absolute;top:0;bottom:0;width:2px;background:var(--pink)}
 .error{margin-top:8px;padding:6px 8px;border:1px solid var(--edge);background:#FFF0C2}
+.piano-wrap{padding:0 8px 8px}
+.piano-title{margin-bottom:4px;color:var(--muted)}
+.piano{position:relative;height:150px;border:1px solid #000;background:#000;user-select:none;touch-action:none}
+.pkey{position:absolute;box-sizing:border-box;border:1px solid #000;cursor:pointer;display:flex;align-items:flex-end;justify-content:center}
+.pkey.white{top:0;height:100%;background:#fff;color:#282733;z-index:1}
+.pkey.black{top:0;height:60%;background:#000;color:#fff;z-index:2}
+.pkey.sounding.white{background:#FFB600}.pkey.sounding.black{background:#B07A00}
+.pkey.down{box-shadow:inset 0 0 0 4px #282733}
+.pkey.down.white{background:var(--pink)}.pkey.down.black{background:#C0446A}
+.plabel{display:flex;flex-direction:column;align-items:center;padding-bottom:4px;pointer-events:none;line-height:1.2}
+.plabel b{font-size:11px}.plabel i{font-style:normal;font-size:12px;font-weight:bold;border:1px solid currentColor;padding:0 4px;margin-top:2px}

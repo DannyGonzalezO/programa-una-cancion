@@ -42,3 +42,14 @@ export function stop() {
   transport.cancel()
   synth?.releaseAll()
 }
+
+// --- Notas en vivo (piano interactivo) ---
+export async function noteOn(midi: number) {
+  await Tone.start()
+  synth ??= new Tone.PolySynth(Tone.Synth).toDestination()
+  synth.triggerAttack(midiToName(midi))
+}
+
+export function noteOff(midi: number) {
+  synth?.triggerRelease(midiToName(midi))
+}

@@ -1,6 +1,5 @@
 import type { NoteEvent } from '../engine/types'
 
-const NAMES = ['Do', 'Do#', 'Re', 'Re#', 'Mi', 'Fa', 'Fa#', 'Sol', 'Sol#', 'La', 'La#', 'Si']
 const BLACK = [1, 3, 6, 8, 10]
 
 interface Props {
@@ -44,7 +43,7 @@ export function PianoRoll({ events, totalBeats, beat, active, showVars, octUp, o
         {rows.map((p) => (
           <div key={p} className="roll-row">
             <div className={`roll-key ${BLACK.includes(p % 12) ? 'black' : 'white'}`} style={{ fontSize: rowH < 10 ? 7 : 9 }}>
-              {NAMES[p % 12]}{Math.floor(p / 12) - 1}
+              {p}
             </div>
             <div className={`roll-cell ${BLACK.includes(p % 12) ? 'dark' : ''}`} />
           </div>
