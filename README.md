@@ -12,8 +12,8 @@ Programa utilizado para el curso "Programa una canción". Plataforma web tipo Tu
 Al abrir la web por primera vez, un service worker descarga todo el sitio (≈14 MB, casi todo Python/Pyodide) y la barra superior muestra el progreso: **«✔ Listo para usar sin internet»** indica que el equipo ya puede trabajar sin conexión. Las versiones nuevas se descargan en segundo plano y se activan al cerrar todas las pestañas de la aplicación.
 Solo funciona en la versión compilada (`npm run build`) y servida por HTTPS o `localhost`.
 
-## Publicación
-`npm run build` genera la carpeta `dist/`, que se puede alojar en cualquier hosting estático con HTTPS. Si se sirve desde una subcarpeta: `BASE_PATH=/mi-ruta/ npm run build`.
+## Publicación (GitHub Pages)
+El flujo `.github/workflows/deploy.yml` compila y publica en cada push a `main`. Requiere activar una vez en el repositorio **Settings → Pages → Source: GitHub Actions**. La web queda en `https://<usuario>.github.io/programa-una-cancion/`. Para otro hosting estático con HTTPS: `BASE_PATH=/mi-ruta/ npm run build` y subir `dist/`.
 
 ## Comandos
 ```
