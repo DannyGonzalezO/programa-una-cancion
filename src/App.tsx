@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { runCode } from './engine/runner'
-import { play, stop } from './engine/sequencer'
+import { play, setLoop, stop } from './engine/sequencer'
 import type { NoteEvent, RunResult } from './engine/types'
 import { Piano } from './ui/Piano'
 import { PianoRoll } from './ui/PianoRoll'
@@ -28,6 +28,7 @@ export default function App() {
   const [showVars, setShowVars] = useState(true)
   const [octUp, setOctUp] = useState(0)
   const [octDown, setOctDown] = useState(0)
+  const [loop, setLoopState] = useState(false)
   const [busy, setBusy] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
   const taRef = useRef<HTMLTextAreaElement>(null)
@@ -63,8 +64,9 @@ export default function App() {
       onBeat: setBeat,
       onActive: setActive,
       onEnd: () => { stop(); setBeat(null); setActive([]) },
-    })
+    }, loop)
   }
+  const toggleLoop = () => { setLoopState(!loop); setLoop(!loop) }
   const onStop = () => { stop(); setBeat(null); setActive([]) }
 
   return (
@@ -73,6 +75,7 @@ export default function App() {
       <div className="toolbar">
         <button className="btn" onClick={onPlay} disabled={busy}>{busy ? 'Ejecutando…' : 'Reproducir'}</button>
         <button className="btn" onClick={onStop}>Detener</button>
+        <button className={`btn ${loop ? 'on' : ''}`} aria-pressed={loop} onClick={toggleLoop}>Loop</button>
         <label><input type="checkbox" checked={showVars} onChange={(e) => setShowVars(e.target.checked)} /> Nombres de variables</label>
         <span>Octavas arriba <button className="btn sq" onClick={() => setOctUp(Math.max(0, octUp - 1))}>−</button> {octUp} <button className="btn sq" onClick={() => setOctUp(Math.min(2, octUp + 1))}>+</button></span>
         <span>abajo <button className="btn sq" onClick={() => setOctDown(Math.max(0, octDown - 1))}>−</button> {octDown} <button className="btn sq" onClick={() => setOctDown(Math.min(2, octDown + 1))}>+</button></span>

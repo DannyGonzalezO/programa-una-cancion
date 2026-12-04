@@ -42,3 +42,4 @@
 .pkey.down.white{background:var(--pink)}.pkey.down.black{background:#C0446A}
 .plabel{display:flex;flex-direction:column;align-items:center;padding-bottom:4px;pointer-events:none;line-height:1.2}
 .plabel b{font-size:11px}.plabel i{font-style:normal;font-size:12px;font-weight:bold;border:1px solid currentColor;padding:0 4px;margin-top:2px}
+.btn.on{background:var(--pink);box-shadow:inset 1px 1px 0 var(--lo),inset -1px -1px 0 var(--hi)}
