@@ -1,104 +1,156 @@
 import * as Tone from 'tone'
+import { projectBeats, trackOffsets, type CellTrack } from './timeline'
 import type { NoteEvent } from './types'
 
 const midiToName = (m: number) => Tone.Frequency(m, 'midi').toNote()
+const transport = () => Tone.getTransport()
+const ticks = (beats: number) => `${Math.round(beats * transport().PPQ)}i`
+const secs = (beats: number) => beats * (60 / transport().bpm.value)
 
+// --- Instrumentos ---
 let synth: Tone.PolySynth | null = null
+let kit: ((pitch: number, time: number) => void) | null = null
+
+function getSynth() {
+  return (synth ??= new Tone.PolySynth(Tone.Synth).toDestination())
+}
+
+function getKit() {
+  if (kit) return kit
+  const kick = new Tone.MembraneSynth({ pitchDecay: 0.04, octaves: 5, envelope: { attack: 0.001, decay: 0.25, sustain: 0, release: 0.1 } }).toDestination()
+  kick.volume.value = -4
+  const tom = new Tone.MembraneSynth({ pitchDecay: 0.06, octaves: 3, envelope: { attack: 0.001, decay: 0.3, sustain: 0, release: 0.1 } }).toDestination()
+  tom.volume.value = -6
+  const snare = new Tone.NoiseSynth({ noise: { type: 'white' }, envelope: { attack: 0.001, decay: 0.16, sustain: 0 } }).toDestination()
+  snare.volume.value = -12
+  const metal = (decay: number, vol: number, res: number) => {
+    const m = new Tone.MetalSynth({ envelope: { attack: 0.001, decay, release: 0.01 }, harmonicity: 5.1, modulationIndex: 32, resonance: res, octaves: 1.5 }).toDestination()
+    m.frequency.value = 250
+    m.volume.value = vol
+    return m
+  }
+  const hat = metal(0.05, -26, 5000)
+  const openHat = metal(0.3, -26, 5000)
+  const crash = metal(1.2, -24, 3000)
+  kit = (pitch, time) => {
+    if (pitch === 0) kick.triggerAttackRelease('C1', 0.2, time)
+    else if (pitch === 2) snare.triggerAttackRelease(0.1, time)
+    else if (pitch === 4) hat.triggerAttackRelease(0.05, time)
+    else if (pitch === 5) openHat.triggerAttackRelease(0.3, time)
+    else if (pitch === 7) tom.triggerAttackRelease('G2', 0.25, time)
+    else if (pitch === 9) crash.triggerAttackRelease(1, time)
+  }
+  return kit
+}
+
+// --- Reproducción ---
+export interface PlayHandlers {
+  onBeat: (beat: number) => void // posición global en tiempos
+  onActive: (byCell: Record<string, NoteEvent[]>) => void // eventos que suenan ahora, por celda
+  onEnd: () => void
+}
+
+interface Occurrence { cellId: string; ev: NoteEvent; abs: number }
+
 let raf = 0
 let endId: number | null = null
 let endAt = 0
 let onEndCb: (() => void) | null = null
-
-export interface PlayHandlers {
-  onBeat: (beat: number) => void // posición actual en tiempos
-  onActive: (events: NoteEvent[]) => void // eventos que suenan ahora
-  onEnd: () => void
-}
-
-const ticks = (beats: number) => `${Math.round(beats * Tone.getTransport().PPQ)}i`
+let occs: Occurrence[] = []
 
 function scheduleEnd() {
   if (endId !== null || !onEndCb) return
-  endId = Tone.getTransport().scheduleOnce(() => { endId = null; onEndCb?.() }, ticks(endAt))
+  endId = transport().scheduleOnce(() => { endId = null; onEndCb?.() }, ticks(endAt))
+}
+
+/** Programa (o reprograma) todas las celdas; conserva la posición actual y el loop. */
+function schedule(tracks: CellTrack[]) {
+  const tr = transport()
+  tr.cancel(0)
+  endId = null
+  occs = []
+  for (const t of tracks) {
+    const drums = t.instrument === 'drums'
+    for (const off of trackOffsets(t)) {
+      for (const e of t.events) {
+        occs.push({ cellId: t.id, ev: e, abs: off + e.start })
+        tr.schedule((time) => {
+          if (drums) e.pitches.forEach((p) => getKit()(p, time))
+          else getSynth().triggerAttackRelease(e.pitches.map(midiToName), secs(e.duration), time)
+        }, ticks(off + e.start))
+      }
+    }
+  }
+  endAt = projectBeats(tracks)
+  tr.loopStart = 0
+  tr.loopEnd = ticks(endAt)
+  if (!tr.loop) {
+    if (tr.ticks >= Math.round(endAt * tr.PPQ)) onEndCb?.() // la pieza nueva es más corta que la posición actual
+    else scheduleEnd()
+  }
 }
 
 /** Activa o desactiva el loop, también mientras suena. */
 export function setLoop(on: boolean) {
-  const transport = Tone.getTransport()
-  transport.loop = on
+  const tr = transport()
+  tr.loop = on
   if (on) {
-    if (endId !== null) { transport.clear(endId); endId = null }
+    if (endId !== null) { tr.clear(endId); endId = null }
   } else if (onEndCb) {
     scheduleEnd() // al desactivar, termina al final de la vuelta actual
   }
 }
 
-let bpmNow = 100
-let currentEvents: NoteEvent[] = []
-
-/** Programa los eventos en el transporte (reemplaza lo anterior) y ajusta el fin / loop. */
-function schedule(events: NoteEvent[], totalBeats: number) {
-  const transport = Tone.getTransport()
-  transport.cancel(0)
-  endId = null
-  currentEvents = events
-  endAt = totalBeats
-  events.forEach((e) => {
-    transport.schedule((time) => {
-      synth!.triggerAttackRelease(e.pitches.map(midiToName), e.duration * (60 / bpmNow), time)
-    }, ticks(e.start))
-  })
-  transport.loopStart = 0
-  transport.loopEnd = ticks(totalBeats)
-  if (!transport.loop) {
-    if (transport.ticks >= Math.round(totalBeats * transport.PPQ)) onEndCb?.() // la pieza nueva es más corta que la posición actual
-    else scheduleEnd()
-  }
+export function setBpm(bpm: number) {
+  transport().bpm.value = bpm
 }
 
-export async function play(events: NoteEvent[], totalBeats: number, bpm: number, h: PlayHandlers, loop = false) {
+export async function play(tracks: CellTrack[], bpm: number, h: PlayHandlers, loop = false) {
   await Tone.start()
   stop()
-  if (totalBeats <= 0) { h.onEnd(); return }
-  synth ??= new Tone.PolySynth(Tone.Synth).toDestination()
-  const transport = Tone.getTransport()
-  bpmNow = bpm
-  transport.bpm.value = bpm
+  if (tracks.length === 0 || projectBeats(tracks) <= 0) { h.onEnd(); return }
+  getSynth()
+  getKit()
+  const tr = transport()
+  tr.bpm.value = bpm
   onEndCb = h.onEnd
-  transport.loop = loop
-  schedule(events, totalBeats)
+  tr.loop = loop
+  schedule(tracks)
   const tick = () => {
-    const beat = transport.ticks / transport.PPQ
+    const beat = tr.ticks / tr.PPQ
     h.onBeat(beat)
-    h.onActive(currentEvents.filter((e) => beat >= e.start && beat < e.start + e.duration))
+    const byCell: Record<string, NoteEvent[]> = {}
+    for (const o of occs) if (beat >= o.abs && beat < o.abs + o.ev.duration) (byCell[o.cellId] ??= []).push(o.ev)
+    h.onActive(byCell)
     raf = requestAnimationFrame(tick)
   }
-  transport.start()
+  tr.start()
   tick()
 }
 
 /** Cambia la música mientras suena, sin reiniciar: la posición actual se mantiene. */
-export function update(events: NoteEvent[], totalBeats: number) {
-  if (!onEndCb || totalBeats <= 0) return
-  schedule(events, totalBeats)
+export function update(tracks: CellTrack[]) {
+  if (!onEndCb) return
+  if (tracks.length === 0 || projectBeats(tracks) <= 0) { onEndCb(); return }
+  schedule(tracks)
 }
 
 export function stop() {
   cancelAnimationFrame(raf)
-  const transport = Tone.getTransport()
-  transport.stop()
-  transport.cancel()
-  transport.loop = false
+  const tr = transport()
+  tr.stop()
+  tr.cancel()
+  tr.loop = false
   endId = null
   onEndCb = null
+  occs = []
   synth?.releaseAll()
 }
 
 // --- Notas en vivo (piano interactivo) ---
 export async function noteOn(midi: number) {
   await Tone.start()
-  synth ??= new Tone.PolySynth(Tone.Synth).toDestination()
-  synth.triggerAttack(midiToName(midi))
+  getSynth().triggerAttack(midiToName(midi))
 }
 
 export function noteOff(midi: number) {

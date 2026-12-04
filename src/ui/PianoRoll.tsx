@@ -1,3 +1,4 @@
+import { DRUM_ROWS, DRUM_SOUNDS } from '../project/types'
 import type { NoteEvent } from '../engine/types'
 
 const BLACK = [1, 3, 6, 8, 10]
@@ -5,21 +6,27 @@ const BLACK = [1, 3, 6, 8, 10]
 interface Props {
   events: NoteEvent[]
   totalBeats: number
-  beat: number | null
+  beat: number | null // posición dentro de la celda (o null si no suena)
   active: NoteEvent[]
   showVars: boolean
   octUp: number
   octDown: number
+  drum: boolean
+  color: string
 }
 
-export function PianoRoll({ events, totalBeats, beat, active, showVars, octUp, octDown }: Props) {
+export function PianoRoll({ events, totalBeats, beat, active, showVars, octUp, octDown, drum, color }: Props) {
   const beats = Math.max(4, Math.ceil(totalBeats / 4) * 4)
   const bars = beats / 4
-  const all = events.flatMap((e) => e.pitches)
-  const lo = (all.length ? Math.min(...all) : 60) - 1 - 12 * octDown
-  const hi = (all.length ? Math.max(...all) : 72) + 1 + 12 * octUp
-  const rows: number[] = []
-  for (let p = hi; p >= lo; p--) rows.push(p)
+  let rows: number[]
+  if (drum) rows = DRUM_ROWS
+  else {
+    const all = events.flatMap((e) => e.pitches)
+    const lo = (all.length ? Math.min(...all) : 60) - 1 - 12 * octDown
+    const hi = (all.length ? Math.max(...all) : 72) + 1 + 12 * octUp
+    rows = []
+    for (let p = hi; p >= lo; p--) rows.push(p)
+  }
   const rowH = rows.length > 30 ? 8 : rows.length > 12 ? 11 : 20
   const pct = (b: number) => `${(b / beats) * 100}%`
 
@@ -30,7 +37,7 @@ export function PianoRoll({ events, totalBeats, beat, active, showVars, octUp, o
   ].join(',')
 
   return (
-    <div className="roll">
+    <div className="roll" style={{ ['--kw' as string]: drum ? '64px' : '40px' }}>
       <div className="roll-ruler">
         <div className="roll-keycol" />
         <div className="roll-ruler-cells">
@@ -40,29 +47,36 @@ export function PianoRoll({ events, totalBeats, beat, active, showVars, octUp, o
         </div>
       </div>
       <div className="roll-body" style={{ height: rows.length * rowH }}>
-        {rows.map((p) => (
-          <div key={p} className="roll-row">
-            <div className={`roll-key ${BLACK.includes(p % 12) ? 'black' : 'white'}`} style={{ fontSize: rowH < 10 ? 7 : 9 }}>
-              {p}
+        {rows.map((p) => {
+          const black = !drum && BLACK.includes(p % 12)
+          return (
+            <div key={p} className="roll-row">
+              <div className={`roll-key ${drum ? 'drum' : black ? 'black' : 'white'}`} style={{ fontSize: rowH < 10 ? 7 : 9 }}>
+                {drum ? DRUM_SOUNDS[p] : p}
+              </div>
+              <div className={`roll-cell ${black ? 'dark' : ''}`} />
             </div>
-            <div className={`roll-cell ${BLACK.includes(p % 12) ? 'dark' : ''}`} />
-          </div>
-        ))}
+          )
+        })}
         <div className="roll-grid" style={{ backgroundImage: grid }} />
         <div className="roll-notes">
           {events.flatMap((e, i) =>
-            e.pitches.map((p, k) => (
-              <div
-                key={`${i}-${k}`}
-                className={`roll-note ${active.includes(e) ? 'on' : ''}`}
-                style={{ left: pct(e.start), width: pct(e.duration), top: `${((hi - p) / rows.length) * 100}%`, height: `${100 / rows.length}%` }}
-              >
-                {showVars && k === 0 ? e.name : ''}
-              </div>
-            )),
+            e.pitches.map((p, k) => {
+              const ri = rows.indexOf(p)
+              if (ri < 0) return null
+              return (
+                <div
+                  key={`${i}-${k}`}
+                  className={`roll-note ${active.includes(e) ? 'on' : ''}`}
+                  style={{ left: pct(e.start), width: pct(e.duration), top: `${(ri / rows.length) * 100}%`, height: `${100 / rows.length}%`, background: active.includes(e) ? undefined : color }}
+                >
+                  {showVars && k === 0 ? e.name : ''}
+                </div>
+              )
+            }),
           )}
         </div>
-        {beat !== null && <div className="roll-playhead" style={{ left: `calc(40px + (100% - 40px) * ${beat / beats})` }} />}
+        {beat !== null && <div className="roll-playhead" style={{ left: `calc(var(--kw) + (100% - var(--kw)) * ${beat / beats})` }} />}
       </div>
     </div>
   )

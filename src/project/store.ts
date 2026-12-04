@@ -1,0 +1,95 @@
+import { GROUP_LABEL, type Cell, type Group, type Project } from './types'
+
+const KEY = 'ptm.project.v1'
+
+const TEMPLATES: Record<Group, string> = {
+  melodia: `# Melodía
+la = 69
+do = 72
+mi = 76
+
+playNote(la, 1)
+playNote(do, 1)
+playNote(mi, 2)
+`,
+  armonia: `# Acordes
+Am = [57, 60, 64]
+F = [53, 57, 60]
+
+playNote(Am, 4)
+playNote(F, 4)
+`,
+  ritmo: `# Ritmo (0 bombo, 2 caja, 4 hi-hat, 5 hi-hat abierto, 7 tom, 9 crash)
+bombo = 0
+caja = 2
+hihat = 4
+
+for i in range(4):
+    playNote(bombo, 0.5)
+    playNote(hihat, 0.5)
+    playNote(caja, 0.5)
+    playNote(hihat, 0.5)
+`,
+}
+
+export const newId = () => 'c' + Math.random().toString(36).slice(2, 8)
+
+export function newCell(group: Group, n: number, overrides: Partial<Cell> = {}): Cell {
+  return {
+    id: newId(), title: `${GROUP_LABEL[group]} ${n}`, group, code: TEMPLATES[group],
+    startBar: 1, repeat: 1, octUp: 0, octDown: 0, ...overrides,
+  }
+}
+
+export function defaultProject(): Project {
+  return {
+    bpm: 100,
+    cells: [
+      newCell('melodia', 1, {
+        title: 'Gancho del verso',
+        code: `# Gancho del verso (La menor)
+la = 69
+do = 72
+mi = 76
+
+for i in range(2):
+    playNote(la, 0.5)
+    playNote(do, 0.5)
+    playNote(mi, 1)
+
+playNote(do, 2)
+`,
+      }),
+      newCell('armonia', 1, {
+        title: 'Progresión',
+        code: `# Progresión en La menor
+Am = [57, 60, 64]
+F = [53, 57, 60]
+C = [48, 52, 55]
+G = [55, 59, 62]
+
+for acorde in [Am, F, C, G]:
+    playNote(acorde, 4)
+`,
+      }),
+      newCell('ritmo', 1, { title: 'Batería base' }),
+    ],
+  }
+}
+
+export function loadProject(): Project {
+  try {
+    const raw = localStorage.getItem(KEY)
+    if (raw) {
+      const p = JSON.parse(raw) as Project
+      if (Array.isArray(p.cells) && p.cells.every((c) => typeof c.id === 'string' && typeof c.code === 'string')) {
+        return { bpm: Number(p.bpm) || 100, cells: p.cells }
+      }
+    }
+  } catch { /* se usa el proyecto por defecto */ }
+  return defaultProject()
+}
+
+export function saveProject(p: Project) {
+  try { localStorage.setItem(KEY, JSON.stringify(p)) } catch { /* almacenamiento lleno o bloqueado */ }
+}

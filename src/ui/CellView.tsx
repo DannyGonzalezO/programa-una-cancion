@@ -1,0 +1,57 @@
+import { useMemo } from 'react'
+import type { NoteEvent, RunError } from '../engine/types'
+import { GROUP_COLOR, GROUP_LABEL, INSTRUMENT_LABEL, instrumentOf, type Cell } from '../project/types'
+import { CodeEditor } from './CodeEditor'
+import { PianoRoll } from './PianoRoll'
+
+export interface CellResult {
+  events: NoteEvent[]
+  totalBeats: number
+  error?: RunError
+}
+
+interface Props {
+  cell: Cell
+  result: CellResult | undefined
+  beat: number | null
+  active: NoteEvent[]
+  showVars: boolean
+  playing: boolean
+  onChange: (patch: Partial<Cell>) => void
+  onPlay: () => void
+  onDelete: () => void
+}
+
+export function CellView({ cell, result, beat, active, showVars, playing, onChange, onPlay, onDelete }: Props) {
+  const color = GROUP_COLOR[cell.group]
+  const drum = instrumentOf(cell.group) === 'drums'
+  const activeLines = useMemo(() => new Set(active.map((e) => e.line)), [active])
+  const step = (key: 'octUp' | 'octDown', d: number) => onChange({ [key]: Math.max(0, Math.min(2, cell[key] + d)) })
+
+  return (
+    <section className="win cell" aria-label={`Celda ${cell.title}`}>
+      <div className="ttl cell-ttl">
+        <span className="swatch" style={{ background: color }} />
+        <input className="sk title-input" type="text" aria-label="Título de la celda" value={cell.title} onChange={(e) => onChange({ title: e.target.value })} />
+        <span className="grow">— {GROUP_LABEL[cell.group]} · {INSTRUMENT_LABEL[instrumentOf(cell.group)]}</span>
+        <button className="cb" aria-label="Eliminar celda" onClick={onDelete}>×</button>
+      </div>
+      <div className="toolbar">
+        <button className={`btn ${playing ? 'on' : ''}`} onClick={onPlay}>{playing ? 'Detener celda' : 'Reproducir celda'}</button>
+        {!drum && (
+          <>
+            <span>Octavas arriba <button className="btn sq" aria-label="Quitar una octava arriba" onClick={() => step('octUp', -1)}>−</button> {cell.octUp} <button className="btn sq" aria-label="Sumar una octava arriba" onClick={() => step('octUp', 1)}>+</button></span>
+            <span>abajo <button className="btn sq" aria-label="Quitar una octava abajo" onClick={() => step('octDown', -1)}>−</button> {cell.octDown} <button className="btn sq" aria-label="Sumar una octava abajo" onClick={() => step('octDown', 1)}>+</button></span>
+          </>
+        )}
+      </div>
+      <div className="cols">
+        <CodeEditor code={cell.code} onChange={(code) => onChange({ code })} activeLines={activeLines} errorLine={result?.error?.line ?? null} label={`Código de ${cell.title}`} />
+        <div className="roll-wrap">
+          <PianoRoll events={result?.events ?? []} totalBeats={result?.totalBeats ?? 4} beat={beat} active={active} showVars={showVars} octUp={cell.octUp} octDown={cell.octDown} drum={drum} color={color} />
+          {result?.error && <div className="error">{result.error.type}: {result.error.message}{result.error.line ? ` (línea ${result.error.line})` : ''}</div>}
+        </div>
+      </div>
+    </section>
+  )
+}

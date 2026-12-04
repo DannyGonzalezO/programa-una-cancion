@@ -1,107 +1,145 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { runCode } from './engine/runner'
-import { play, setLoop, stop, update } from './engine/sequencer'
-import type { NoteEvent, RunResult } from './engine/types'
+import { play, setBpm, setLoop, stop, update } from './engine/sequencer'
+import { localBeat, type CellTrack } from './engine/timeline'
+import type { NoteEvent } from './engine/types'
+import { loadProject, newCell, saveProject } from './project/store'
+import { GROUPS, GROUP_COLOR, GROUP_LABEL, instrumentOf, type Cell, type Group, type Project } from './project/types'
+import { CellView, type CellResult } from './ui/CellView'
 import { Piano } from './ui/Piano'
-import { PianoRoll } from './ui/PianoRoll'
 import './App.css'
 
-const SAMPLE = `# Gancho del verso (La menor)
-la = 69
-do = 72
-mi = 76
-
-for i in range(2):
-    playNote(la, 0.5)
-    playNote(do, 0.5)
-    playNote(mi, 1)
-
-playNote(do, 2)
-`
+type Mode = 'all' | string // 'all' = todo el proyecto; otro valor = id de una celda en solitario
 
 export default function App() {
-  const [code, setCode] = useState(SAMPLE)
-  const [result, setResult] = useState<RunResult | null>(null)
+  const [project, setProject] = useState<Project>(loadProject)
+  const [results, setResults] = useState<Record<string, CellResult>>({})
+  const [group, setGroup] = useState<Group>('melodia')
+  const [mode, setMode] = useState<Mode | null>(null)
   const [beat, setBeat] = useState<number | null>(null)
-  const [active, setActive] = useState<NoteEvent[]>([])
-  const [bpm] = useState(100)
-  const [showVars, setShowVars] = useState(true)
-  const [octUp, setOctUp] = useState(0)
-  const [octDown, setOctDown] = useState(0)
+  const [active, setActive] = useState<Record<string, NoteEvent[]>>({})
   const [loop, setLoopState] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [loadError, setLoadError] = useState<string | null>(null)
-  const isPlaying = useRef(false)
-  const taRef = useRef<HTMLTextAreaElement>(null)
+  const [showVars, setShowVars] = useState(true)
+  const modeRef = useRef<Mode | null>(null)
+  const lastCode = useRef<Record<string, string>>({})
+  const resultsRef = useRef(results)
+  resultsRef.current = results
+  const projectRef = useRef(project)
+  projectRef.current = project
 
-  // Ejecuta el código al abrir y al editar (con espera) para mostrar las notas sin reproducir.
-  useEffect(() => {
-    let cancelled = false
-    const t = setTimeout(() => {
-      runCode(code).then((r) => {
-        if (cancelled) return
-        setResult(r); setLoadError(null)
-        if (isPlaying.current && r.ok) update(r.events, r.totalBeats) // el sonido sigue al código en vivo
-      })
-        .catch((err) => { if (!cancelled) setLoadError(err instanceof Error ? err.message : String(err)) })
-    }, 400)
-    return () => { cancelled = true; clearTimeout(t) }
-  }, [code])
+  /** Celdas que suenan en un modo. En solitario la celda suena una vez desde el inicio. */
+  const tracksFor = (m: Mode, p: Project, res: Record<string, CellResult>): CellTrack[] =>
+    p.cells
+      .filter((c) => (m === 'all' || c.id === m) && (res[c.id]?.totalBeats ?? 0) > 0)
+      .map((c) => ({
+        id: c.id, instrument: instrumentOf(c.group), events: res[c.id]!.events, totalBeats: res[c.id]!.totalBeats,
+        startBar: m === 'all' ? c.startBar : 1, repeat: m === 'all' ? c.repeat : 1,
+      }))
 
-  const activeLines = useMemo(() => new Set(active.map((e) => e.line)), [active])
-  const lines = code.split('\n')
-
-  const onPlay = async () => {
-    setBusy(true)
-    setLoadError(null)
-    let r: RunResult
-    try {
-      r = await runCode(code)
-    } catch (err) {
-      setLoadError(err instanceof Error ? err.message : String(err))
-      setBusy(false)
-      return
-    }
-    setBusy(false)
-    setResult(r)
-    if (!r.ok) return
-    isPlaying.current = true
-    await play(r.events, r.totalBeats, bpm, {
-      onBeat: setBeat,
-      onActive: setActive,
-      onEnd: () => { isPlaying.current = false; stop(); setBeat(null); setActive([]) },
-    }, loop)
+  const runCell = async (c: Cell) => {
+    const r = await runCode(c.code)
+    setResults((prev) => {
+      const old = prev[c.id]
+      // con error se conserva la última versión válida (visual y sonido)
+      const next: CellResult = r.ok ? { events: r.events, totalBeats: r.totalBeats } : { events: old?.events ?? [], totalBeats: old?.totalBeats ?? 0, error: r.error }
+      const merged = { ...prev, [c.id]: next }
+      resultsRef.current = merged
+      return merged
+    })
   }
+
+  // Ejecuta las celdas cuyo código cambió (con espera), al abrir y al editar.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      for (const c of project.cells) {
+        if (lastCode.current[c.id] !== c.code) { lastCode.current[c.id] = c.code; void runCell(c) }
+      }
+    }, 400)
+    return () => clearTimeout(t)
+  }, [project.cells])
+
+  // El sonido sigue a los cambios (código, inicio, repeticiones) mientras se reproduce.
+  useEffect(() => {
+    if (modeRef.current) update(tracksFor(modeRef.current, project, results))
+  }, [results, project.cells])
+
+  useEffect(() => { setBpm(project.bpm) }, [project.bpm])
+  useEffect(() => {
+    const t = setTimeout(() => saveProject(project), 300)
+    return () => clearTimeout(t)
+  }, [project])
+
+  const finish = () => { modeRef.current = null; stop(); setBeat(null); setActive({}); setMode(null) }
+
+  const start = async (m: Mode) => {
+    if (modeRef.current === m) { finish(); return }
+    // si alguna celda aún no se ha ejecutado, se ejecuta antes de sonar
+    for (const c of projectRef.current.cells) {
+      if ((m === 'all' || c.id === m) && !resultsRef.current[c.id]) { lastCode.current[c.id] = c.code; await runCell(c) }
+    }
+    const tracks = tracksFor(m, projectRef.current, resultsRef.current)
+    if (tracks.length === 0) return
+    modeRef.current = m
+    setMode(m)
+    await play(tracks, projectRef.current.bpm, { onBeat: setBeat, onActive: setActive, onEnd: finish }, loop)
+  }
+
   const toggleLoop = () => { setLoopState(!loop); setLoop(!loop) }
-  const onStop = () => { isPlaying.current = false; stop(); setBeat(null); setActive([]) }
+  const patchCell = (id: string, patch: Partial<Cell>) =>
+    setProject((p) => ({ ...p, cells: p.cells.map((c) => (c.id === id ? { ...c, ...patch } : c)) }))
+  const addCell = () =>
+    setProject((p) => ({ ...p, cells: [...p.cells, newCell(group, p.cells.filter((c) => c.group === group).length + 1)] }))
+  const deleteCell = (c: Cell) => {
+    if (!window.confirm(`¿Eliminar la celda «${c.title}»?`)) return
+    if (modeRef.current === c.id) finish()
+    setProject((p) => ({ ...p, cells: p.cells.filter((x) => x.id !== c.id) }))
+  }
+
+  const tracksNow = mode ? tracksFor(mode, project, results) : []
+  const localOf = (id: string) => {
+    const t = tracksNow.find((x) => x.id === id)
+    return t && beat !== null ? localBeat(t, beat) : null
+  }
+  const soundingPitches = project.cells
+    .filter((c) => instrumentOf(c.group) === 'synth')
+    .flatMap((c) => (active[c.id] ?? []).flatMap((e) => e.pitches))
+  const countOf = (g: Group) => project.cells.filter((c) => c.group === g).length
+  const groupCells = project.cells.filter((c) => c.group === group)
 
   return (
     <div className="win app">
-      <div className="ttl">Programa tu música — prototipo (fase 1)</div>
+      <div className="ttl">Programa una canción — prototipo</div>
       <div className="toolbar">
-        <button className="btn" onClick={onPlay} disabled={busy}>{busy ? 'Ejecutando…' : 'Reproducir'}</button>
-        <button className="btn" onClick={onStop}>Detener</button>
+        <button className={`btn ${mode === 'all' ? 'on' : ''}`} onClick={() => void start('all')}>{mode === 'all' ? 'Detener todo' : 'Reproducir todo'}</button>
+        <button className="btn" onClick={finish}>Detener</button>
         <button className={`btn ${loop ? 'on' : ''}`} aria-pressed={loop} onClick={toggleLoop}>Loop</button>
+        <label>Tempo <input className="sk num" type="number" min={40} max={240} value={project.bpm} onChange={(e) => setProject((p) => ({ ...p, bpm: Math.max(40, Math.min(240, Number(e.target.value) || 100)) }))} /> bpm</label>
         <label><input type="checkbox" checked={showVars} onChange={(e) => setShowVars(e.target.checked)} /> Nombres de variables</label>
-        <span>Octavas arriba <button className="btn sq" onClick={() => setOctUp(Math.max(0, octUp - 1))}>−</button> {octUp} <button className="btn sq" onClick={() => setOctUp(Math.min(2, octUp + 1))}>+</button></span>
-        <span>abajo <button className="btn sq" onClick={() => setOctDown(Math.max(0, octDown - 1))}>−</button> {octDown} <button className="btn sq" onClick={() => setOctDown(Math.min(2, octDown + 1))}>+</button></span>
       </div>
-      <div className="cols">
-        <div className="editor sk">
-          <div className="editor-lines" aria-hidden="true">
-            {lines.map((_, i) => <div key={i} className={`ln ${activeLines.has(i + 1) ? 'act' : ''} ${result && !result.ok && result.error?.line === i + 1 ? 'err' : ''}`}>{i + 1}</div>)}
-          </div>
-          <textarea ref={taRef} value={code} spellCheck={false} onChange={(e) => setCode(e.target.value)} rows={lines.length + 1} aria-label="Código de la celda" />
-        </div>
-        <div className="roll-wrap">
-          <PianoRoll events={result?.events ?? []} totalBeats={result?.totalBeats ?? 4} beat={beat} active={active} showVars={showVars} octUp={octUp} octDown={octDown} />
-          {loadError && <div className="error">{loadError}</div>}
-          {result && !result.ok && <div className="error">{result.error?.type}: {result.error?.message}{result.error?.line ? ` (línea ${result.error.line})` : ''}</div>}
-        </div>
+
+      <div className="tabs" role="tablist" aria-label="Grupos de celdas">
+        {GROUPS.map((g) => (
+          <button key={g} role="tab" aria-selected={group === g} className={`tab ${group === g ? 'sel' : ''}`} style={{ borderTopColor: group === g ? GROUP_COLOR[g] : undefined }} onClick={() => setGroup(g)}>
+            <span className="swatch" style={{ background: GROUP_COLOR[g] }} />{GROUP_LABEL[g]} ({countOf(g)})
+          </button>
+        ))}
+        <button className="btn add" onClick={addCell}>+ Agregar celda de {GROUP_LABEL[group]}</button>
       </div>
+
+      <div className="panel win">
+        {groupCells.length === 0 && <div className="empty">No hay celdas de {GROUP_LABEL[group]}. Usa «+ Agregar celda».</div>}
+        {groupCells.map((c) => (
+          <CellView
+            key={c.id} cell={c} result={results[c.id]} beat={localOf(c.id)} active={active[c.id] ?? []}
+            showVars={showVars} playing={mode === c.id}
+            onChange={(patch) => patchCell(c.id, patch)} onPlay={() => void start(c.id)} onDelete={() => deleteCell(c)}
+          />
+        ))}
+      </div>
+
       <div className="piano-wrap">
         <div className="piano-title">Piano — haz clic o usa el teclado del computador (número = nota, letra = tecla)</div>
-        <Piano playing={active.flatMap((e) => e.pitches)} />
+        <Piano playing={soundingPitches} />
       </div>
     </div>
   )
