@@ -156,3 +156,9 @@ export async function noteOn(midi: number) {
 export function noteOff(midi: number) {
   synth?.triggerRelease(midiToName(midi))
 }
+
+/** Toca un sonido de batería al instante (pads interactivos). */
+export async function drumHit(pitch: number) {
+  await Tone.start()
+  getKit()(pitch, Tone.now())
+}

@@ -1,0 +1,48 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { drumHit } from '../engine/sequencer'
+import { DRUM_SOUNDS } from '../project/types'
+
+// Disposición de los pads (arriba: platillos y tom; abajo: bombo, caja y hi-hat) y su tecla del computador.
+const PADS: { pitch: number; code: string; char: string }[] = [
+  { pitch: 9, code: 'KeyQ', char: 'Q' }, { pitch: 7, code: 'KeyW', char: 'W' }, { pitch: 5, code: 'KeyE', char: 'E' },
+  { pitch: 0, code: 'KeyA', char: 'A' }, { pitch: 2, code: 'KeyS', char: 'S' }, { pitch: 4, code: 'KeyD', char: 'D' },
+]
+
+interface Props {
+  playing: number[] // sonidos que suenan en la reproducción (para resaltarlos)
+}
+
+export function DrumPads({ playing }: Props) {
+  const [flash, setFlash] = useState<Set<number>>(new Set())
+  const timers = useRef<Record<number, number>>({})
+
+  const hit = useCallback((pitch: number) => {
+    void drumHit(pitch)
+    setFlash((s) => new Set(s).add(pitch))
+    window.clearTimeout(timers.current[pitch])
+    timers.current[pitch] = window.setTimeout(() => setFlash((s) => { const n = new Set(s); n.delete(pitch); return n }), 120)
+  }, [])
+
+  useEffect(() => {
+    const typing = (t: EventTarget | null) => t instanceof HTMLElement && ['TEXTAREA', 'INPUT'].includes(t.tagName)
+    const kd = (e: KeyboardEvent) => {
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return
+      const pad = PADS.find((p) => p.code === e.code)
+      if (pad) hit(pad.pitch)
+    }
+    window.addEventListener('keydown', kd)
+    return () => window.removeEventListener('keydown', kd)
+  }, [hit])
+
+  return (
+    <div className="pads" role="group" aria-label="Pads de batería (clic o teclado del computador)">
+      {PADS.map((p) => (
+        <button key={p.pitch} className={`pad ${flash.has(p.pitch) ? 'down' : ''} ${playing.includes(p.pitch) ? 'sounding' : ''}`} onPointerDown={() => hit(p.pitch)}>
+          <b>{p.pitch}</b>
+          <span className="pad-name">{DRUM_SOUNDS[p.pitch]}</span>
+          <i>{p.char}</i>
+        </button>
+      ))}
+    </div>
+  )
+}

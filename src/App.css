@@ -59,3 +59,9 @@
 .panel{margin:0 8px;padding:8px}
 .empty{padding:16px;color:var(--muted)}
 .roll-key.drum{background:var(--face);color:var(--text);font-size:9px}
+.pads{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;height:150px}
+.pad{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:var(--face);color:var(--text);border:1px solid var(--edge);box-shadow:inset 1px 1px 0 var(--hi),inset -1px -1px 0 var(--lo);border-radius:0;cursor:pointer;touch-action:none}
+.pad b{font-size:16px}.pad .pad-name{font-size:12px}
+.pad i{font-style:normal;font-size:12px;font-weight:bold;border:1px solid currentColor;padding:0 5px;margin-top:2px;background:var(--field)}
+.pad.sounding{background:#00B76C}
+.pad.down{background:var(--pink);box-shadow:inset 1px 1px 0 var(--lo),inset -1px -1px 0 var(--hi)}

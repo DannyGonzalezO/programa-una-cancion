@@ -6,6 +6,7 @@ import type { NoteEvent } from './engine/types'
 import { loadProject, newCell, saveProject } from './project/store'
 import { GROUPS, GROUP_COLOR, GROUP_LABEL, instrumentOf, type Cell, type Group, type Project } from './project/types'
 import { CellView, type CellResult } from './ui/CellView'
+import { DrumPads } from './ui/DrumPads'
 import { Piano } from './ui/Piano'
 import './App.css'
 
@@ -103,6 +104,9 @@ export default function App() {
   const soundingPitches = project.cells
     .filter((c) => instrumentOf(c.group) === 'synth')
     .flatMap((c) => (active[c.id] ?? []).flatMap((e) => e.pitches))
+  const soundingDrums = project.cells
+    .filter((c) => instrumentOf(c.group) === 'drums')
+    .flatMap((c) => (active[c.id] ?? []).flatMap((e) => e.pitches))
   const countOf = (g: Group) => project.cells.filter((c) => c.group === g).length
   const groupCells = project.cells.filter((c) => c.group === group)
 
@@ -138,8 +142,17 @@ export default function App() {
       </div>
 
       <div className="piano-wrap">
-        <div className="piano-title">Piano — haz clic o usa el teclado del computador (número = nota, letra = tecla)</div>
-        <Piano playing={soundingPitches} />
+        {group === 'ritmo' ? (
+          <>
+            <div className="piano-title">Batería — haz clic o usa el teclado del computador (número = sonido para playNote, letra = tecla)</div>
+            <DrumPads playing={soundingDrums} />
+          </>
+        ) : (
+          <>
+            <div className="piano-title">Piano — haz clic o usa el teclado del computador (número = nota, letra = tecla)</div>
+            <Piano playing={soundingPitches} />
+          </>
+        )}
       </div>
     </div>
   )
