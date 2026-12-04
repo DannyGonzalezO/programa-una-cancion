@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { drumHit } from '../engine/sequencer'
-import { DRUM_SOUNDS } from '../project/types'
+import { DRUM_SOUNDS, MARK_FILL } from '../project/types'
 
 // Disposición de los pads (arriba: platillos y tom; abajo: bombo, caja y hi-hat) y su tecla del computador.
 const PADS: { pitch: number; code: string; char: string }[] = [
@@ -10,9 +10,11 @@ const PADS: { pitch: number; code: string; char: string }[] = [
 
 interface Props {
   playing: number[] // sonidos que suenan en la reproducción (para resaltarlos)
+  colorOf?: (pitch: number) => string | null // marca de color del visualizador
+  keyboard?: boolean // si responde al teclado del computador (solo un instrumento a la vez)
 }
 
-export function DrumPads({ playing }: Props) {
+export function DrumPads({ playing, colorOf, keyboard = true }: Props) {
   const [flash, setFlash] = useState<Set<number>>(new Set())
   const timers = useRef<Record<number, number>>({})
 
@@ -24,6 +26,7 @@ export function DrumPads({ playing }: Props) {
   }, [])
 
   useEffect(() => {
+    if (!keyboard) return
     const typing = (t: EventTarget | null) => t instanceof HTMLElement && ['TEXTAREA', 'INPUT'].includes(t.tagName)
     const kd = (e: KeyboardEvent) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return
@@ -32,12 +35,17 @@ export function DrumPads({ playing }: Props) {
     }
     window.addEventListener('keydown', kd)
     return () => window.removeEventListener('keydown', kd)
-  }, [hit])
+  }, [hit, keyboard])
 
   return (
     <div className="pads" role="group" aria-label="Pads de batería (clic o teclado del computador)">
       {PADS.map((p) => (
-        <button key={p.pitch} className={`pad ${flash.has(p.pitch) ? 'down' : ''} ${playing.includes(p.pitch) ? 'sounding' : ''}`} onPointerDown={() => hit(p.pitch)}>
+        <button
+          key={p.pitch}
+          className={`pad ${flash.has(p.pitch) ? 'down' : ''} ${playing.includes(p.pitch) ? 'sounding' : ''} ${colorOf?.(p.pitch) ? 'marked' : ''}`}
+          style={colorOf?.(p.pitch) ? ({ ['--mark' as string]: MARK_FILL[colorOf(p.pitch)!].light } as React.CSSProperties) : undefined}
+          onPointerDown={() => hit(p.pitch)}
+        >
           <b>{p.pitch}</b>
           <span className="pad-name">{DRUM_SOUNDS[p.pitch]}</span>
           <i>{p.char}</i>

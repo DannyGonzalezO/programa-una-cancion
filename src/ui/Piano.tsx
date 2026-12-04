@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { noteOff, noteOn } from '../engine/sequencer'
+import { MARK_FILL } from '../project/types'
 
 const FIRST = 60 // Do central
 const LAST = 83
@@ -15,9 +16,11 @@ const CODE_OF = Object.fromEntries(Object.entries(KEYMAP).map(([code, n]) => [co
 
 interface Props {
   playing: number[] // notas que suenan en la reproducción (para resaltarlas)
+  colorOf?: (pitch: number) => string | null // marca de color del visualizador
+  keyboard?: boolean // si responde al teclado del computador (solo un instrumento a la vez)
 }
 
-export function Piano({ playing }: Props) {
+export function Piano({ playing, colorOf, keyboard = true }: Props) {
   const [down, setDown] = useState<Set<number>>(new Set())
   const held = useRef<Set<number>>(new Set())
 
@@ -35,6 +38,7 @@ export function Piano({ playing }: Props) {
   }, [])
 
   useEffect(() => {
+    if (!keyboard) return
     const typing = (t: EventTarget | null) => t instanceof HTMLElement && ['TEXTAREA', 'INPUT'].includes(t.tagName)
     const kd = (e: KeyboardEvent) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return
@@ -48,7 +52,7 @@ export function Piano({ playing }: Props) {
     window.addEventListener('keydown', kd)
     window.addEventListener('keyup', ku)
     return () => { window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku) }
-  }, [press, release])
+  }, [press, release, keyboard])
 
   const whites: number[] = []
   for (let n = FIRST; n <= LAST; n++) if (WHITE_PCS.includes(n % 12)) whites.push(n)
@@ -61,7 +65,11 @@ export function Piano({ playing }: Props) {
     onPointerCancel: () => release(n),
   })
 
-  const cls = (n: number) => `pkey ${down.has(n) ? 'down' : ''} ${playing.includes(n) ? 'sounding' : ''}`
+  const cls = (n: number) => `pkey ${down.has(n) ? 'down' : ''} ${playing.includes(n) ? 'sounding' : ''} ${colorOf?.(n) ? 'marked' : ''}`
+  const mark = (n: number, black: boolean) => {
+    const c = colorOf?.(n)
+    return c ? ({ ['--mark' as string]: MARK_FILL[c][black ? 'dark' : 'light'] } as React.CSSProperties) : {}
+  }
   const label = (n: number) => (
     <span className="plabel"><b>{n}</b>{CHAR_OF[n] ? <i>{CHAR_OF[n]}</i> : null}</span>
   )
@@ -69,12 +77,12 @@ export function Piano({ playing }: Props) {
   return (
     <div className="piano" role="group" aria-label="Piano interactivo (clic o teclado del computador)">
       {whites.map((n) => (
-        <div key={n} className={`${cls(n)} white`} style={{ left: `${idx(n) * w}%`, width: `${w}%` }} {...keyProps(n)}>{label(n)}</div>
+        <div key={n} className={`${cls(n)} white`} style={{ left: `${idx(n) * w}%`, width: `${w}%`, ...mark(n, false) }} {...keyProps(n)}>{label(n)}</div>
       ))}
       {Array.from({ length: LAST - FIRST + 1 }, (_, i) => FIRST + i)
         .filter((n) => !WHITE_PCS.includes(n % 12))
         .map((n) => (
-          <div key={n} className={`${cls(n)} black`} style={{ left: `${(idx(n - 1) + 1) * w - w * 0.3}%`, width: `${w * 0.6}%` }} {...keyProps(n)}>{label(n)}</div>
+          <div key={n} className={`${cls(n)} black`} style={{ left: `${(idx(n - 1) + 1) * w - w * 0.3}%`, width: `${w * 0.6}%`, ...mark(n, true) }} {...keyProps(n)}>{label(n)}</div>
         ))}
     </div>
   )

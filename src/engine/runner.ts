@@ -1,8 +1,8 @@
-import type { RunResult } from './types'
+import type { RunResult, VizResult } from './types'
 
 let worker: Worker | null = null
 let seq = 0
-const pending = new Map<number, { ok: (r: RunResult) => void; fail: (e: Error) => void }>()
+const pending = new Map<number, { ok: (r: never) => void; fail: (e: Error) => void }>()
 
 function getWorker() {
   if (!worker) {
@@ -17,7 +17,7 @@ function getWorker() {
         worker = null // permite reintentar
         return
       }
-      pending.get(id)?.ok(result)
+      pending.get(id)?.ok(result as never)
       pending.delete(id)
     }
     worker.onerror = (e) => {
@@ -30,10 +30,13 @@ function getWorker() {
   return worker
 }
 
-export function runCode(code: string): Promise<RunResult> {
+function send<T>(code: string, kind: 'run' | 'viz'): Promise<T> {
   return new Promise((ok, fail) => {
     const id = ++seq
-    pending.set(id, { ok, fail })
-    getWorker().postMessage({ id, code })
+    pending.set(id, { ok: ok as (r: never) => void, fail })
+    getWorker().postMessage({ id, code, kind })
   })
 }
+
+export const runCode = (code: string) => send<RunResult>(code, 'run')
+export const runVisualizer = (code: string) => send<VizResult>(code, 'viz')

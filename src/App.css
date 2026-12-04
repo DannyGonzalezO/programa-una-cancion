@@ -86,3 +86,36 @@
 .arr-adjust{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:4px 0;border-top:1px solid var(--lo)}
 .arr-name{display:inline-flex;align-items:center;gap:8px;flex:1 1 220px}
 .arr-end{min-width:150px}
+
+/* Laboratorio */
+.lab{display:flex;flex-wrap:wrap;gap:12px;padding:8px}
+.lab-main{flex:2 1 460px;min-width:0;display:flex;flex-direction:column;gap:8px}
+.lab-side{flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:8px}
+.lab-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.help{font-size:11px;line-height:1.5}
+.help code{background:var(--field);border:1px solid var(--lo);padding:0 3px}
+.btn.ong{background:#00B76C;color:#282733;box-shadow:inset 1px 1px 0 var(--lo),inset -1px -1px 0 var(--hi)}
+.btn.small{padding:2px 6px;min-height:24px}
+.apoyo{flex-direction:row;flex-wrap:wrap;gap:16px}
+.apoyo-controls{flex:1 1 280px;display:flex;flex-direction:column;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.fifths{position:relative;flex:0 0 220px;width:220px;height:220px}
+.fifth{position:absolute;box-sizing:border-box;width:32px;height:32px;border:1px solid var(--edge);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:bold;background:var(--face)}
+.fifth.in{background:#FFB600;color:#282733}.fifth.root{background:#FF6A92;color:#282733}
+.fifths-title{position:absolute;left:55px;top:88px;width:110px;text-align:center;font-size:11px;color:var(--muted)}
+.fifths-title b{color:var(--text)}
+
+/* Marcas de color del visualizador (van después de las reglas de teclas para ganarles) */
+.pkey.marked.white,.pkey.marked.black{background:var(--mark)}
+.pkey.sounding.marked{box-shadow:inset 0 0 0 3px #282733}
+.pkey.down.marked{box-shadow:inset 0 0 0 4px #282733}
+.pad.marked{background:var(--mark)}
+.pad.sounding.marked{box-shadow:inset 0 0 0 3px #282733}
+.pad.down.marked{box-shadow:inset 0 0 0 4px #282733}
+
+/* Diálogo */
+.dialog-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-start;justify-content:center;padding-top:80px;z-index:50}
+.dialog{width:420px;max-width:calc(100% - 24px)}
+.dialog-body{display:flex;flex-direction:column;gap:12px;padding:12px}
+.code-input{padding:5px 8px;font-family:Consolas,'Courier New',monospace}
+.push{margin-left:auto}

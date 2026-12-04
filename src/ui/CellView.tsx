@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import type { NoteEvent, RunError } from '../engine/types'
 import { GROUP_COLOR, GROUP_LABEL, INSTRUMENT_LABEL, instrumentOf, type Cell } from '../project/types'
 import { CodeEditor } from './CodeEditor'
+import { LabView, type VizState } from './LabView'
 import { PianoRoll } from './PianoRoll'
 
 export interface CellResult {
@@ -17,12 +18,15 @@ interface Props {
   active: NoteEvent[]
   showVars: boolean
   playing: boolean
+  viz: VizState | undefined
+  unlocked: boolean
+  keyboard: boolean
   onChange: (patch: Partial<Cell>) => void
   onPlay: () => void
   onDelete: () => void
 }
 
-export function CellView({ cell, result, beat, active, showVars, playing, onChange, onPlay, onDelete }: Props) {
+export function CellView({ cell, result, beat, active, showVars, playing, viz, unlocked, keyboard, onChange, onPlay, onDelete }: Props) {
   const color = GROUP_COLOR[cell.group]
   const drum = instrumentOf(cell.group) === 'drums'
   const activeLines = useMemo(() => new Set(active.map((e) => e.line)), [active])
@@ -38,6 +42,10 @@ export function CellView({ cell, result, beat, active, showVars, playing, onChan
       </div>
       <div className="toolbar">
         <button className={`btn ${playing ? 'on' : ''}`} onClick={onPlay}>{playing ? 'Detener celda' : 'Reproducir celda'}</button>
+        <span className="seg" role="group" aria-label="Vista de la celda">
+          <button className={`btn ${cell.view === 'editor' ? 'on' : ''}`} aria-pressed={cell.view === 'editor'} onClick={() => onChange({ view: 'editor' })}>Editor</button>
+          <button className={`btn ${cell.view === 'lab' ? 'on' : ''}`} aria-pressed={cell.view === 'lab'} onClick={() => onChange({ view: 'lab' })}>Laboratorio</button>
+        </span>
         {!drum && (
           <>
             <span>Octavas arriba <button className="btn sq" aria-label="Quitar una octava arriba" onClick={() => step('octUp', -1)}>−</button> {cell.octUp} <button className="btn sq" aria-label="Sumar una octava arriba" onClick={() => step('octUp', 1)}>+</button></span>
@@ -45,6 +53,9 @@ export function CellView({ cell, result, beat, active, showVars, playing, onChan
           </>
         )}
       </div>
+      {cell.view === 'lab' ? (
+        <LabView cell={cell} result={result} viz={viz} beat={beat} active={active} showVars={showVars} unlocked={unlocked} keyboard={keyboard} color={color} onViz={(script) => onChange({ viz: script })} />
+      ) : (
       <div className="cols">
         <CodeEditor code={cell.code} onChange={(code) => onChange({ code })} activeLines={activeLines} errorLine={result?.error?.line ?? null} label={`Código de ${cell.title}`} />
         <div className="roll-wrap">
@@ -52,6 +63,7 @@ export function CellView({ cell, result, beat, active, showVars, playing, onChan
           {result?.error && <div className="error">{result.error.type}: {result.error.message}{result.error.line ? ` (línea ${result.error.line})` : ''}</div>}
         </div>
       </div>
+      )}
     </section>
   )
 }

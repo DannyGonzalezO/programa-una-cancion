@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
-import { runCode } from './engine/runner'
+import { runCode, runVisualizer } from './engine/runner'
 import { play, setBpm, setLoop, stop, update } from './engine/sequencer'
 import { localBeat, type CellTrack } from './engine/timeline'
 import type { NoteEvent } from './engine/types'
+import { useSettings } from './settings'
 import { useOffline, type OfflineState } from './offline'
 import { loadProject, newCell, saveProject } from './project/store'
 import { GROUPS, GROUP_COLOR, GROUP_LABEL, instrumentOf, type Cell, type Group, type Project } from './project/types'
 import { ArrangementView } from './ui/ArrangementView'
 import { CellView, type CellResult } from './ui/CellView'
+import type { VizState } from './ui/LabView'
+import { SettingsDialog } from './ui/SettingsDialog'
 import { DrumPads } from './ui/DrumPads'
 import { Piano } from './ui/Piano'
 import './App.css'
@@ -41,7 +44,10 @@ export default function App() {
   const [beat, setBeat] = useState<number | null>(null)
   const [active, setActive] = useState<Record<string, NoteEvent[]>>({})
   const [loop, setLoopState] = useState(false)
-  const [showVars, setShowVars] = useState(true)
+  const { settings, update: updateSettings } = useSettings()
+  const [showSettings, setShowSettings] = useState(false)
+  const [vizResults, setVizResults] = useState<Record<string, VizState>>({})
+  const lastViz = useRef<Record<string, string>>({})
   const offline = useOffline()
   const modeRef = useRef<Mode | null>(null)
   const lastCode = useRef<Record<string, string>>({})
@@ -76,6 +82,21 @@ export default function App() {
     const t = setTimeout(() => {
       for (const c of project.cells) {
         if (lastCode.current[c.id] !== c.code) { lastCode.current[c.id] = c.code; void runCell(c) }
+      }
+    }, 400)
+    return () => clearTimeout(t)
+  }, [project.cells])
+
+  // Ejecuta los scripts de visualizador que cambiaron (con espera), al abrir y al editar.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      for (const c of project.cells) {
+        if (lastViz.current[c.id] === c.viz) continue
+        lastViz.current[c.id] = c.viz
+        void runVisualizer(c.viz).then((r) =>
+          // con error se conservan las últimas marcas válidas
+          setVizResults((prev) => ({ ...prev, [c.id]: r.ok ? { marks: r.marks } : { marks: prev[c.id]?.marks ?? [], error: r.error } })),
+        )
       }
     }, 400)
     return () => clearTimeout(t)
@@ -131,6 +152,8 @@ export default function App() {
     .flatMap((c) => (active[c.id] ?? []).flatMap((e) => e.pitches))
   const countOf = (g: Group) => project.cells.filter((c) => c.group === g).length
   const groupCells = project.cells.filter((c) => c.group === group)
+  // Solo un instrumento responde al teclado del computador: el primer Laboratorio visible o, si no hay, el de abajo.
+  const labOwner = groupCells.find((c) => c.view === 'lab')?.id ?? null
 
   return (
     <div className="win app">
@@ -145,7 +168,7 @@ export default function App() {
           <button className={`btn ${view === 'arreglo' ? 'on' : ''}`} aria-pressed={view === 'arreglo'} onClick={() => setView('arreglo')}>Arreglo</button>
         </span>
         <OfflineChip state={offline.state} retry={offline.retry} />
-        <label><input type="checkbox" checked={showVars} onChange={(e) => setShowVars(e.target.checked)} /> Nombres de variables</label>
+        <button className="btn push" onClick={() => setShowSettings(true)}>Configuración</button>
       </div>
 
       {view === 'arreglo' ? (
@@ -170,7 +193,8 @@ export default function App() {
         {groupCells.map((c) => (
           <CellView
             key={c.id} cell={c} result={results[c.id]} beat={localOf(c.id)} active={active[c.id] ?? []}
-            showVars={showVars} playing={mode === c.id}
+            showVars={settings.showVars} playing={mode === c.id}
+            viz={vizResults[c.id]} unlocked={settings.unlocked} keyboard={c.id === labOwner}
             onChange={(patch) => patchCell(c.id, patch)} onPlay={() => void start(c.id)} onDelete={() => deleteCell(c)}
           />
         ))}
@@ -178,7 +202,7 @@ export default function App() {
         </>
       )}
 
-      {view === 'celdas' && <div className="piano-wrap">
+      {view === 'celdas' && labOwner === null && <div className="piano-wrap">
         {group === 'ritmo' ? (
           <>
             <div className="piano-title">Batería — haz clic o usa el teclado del computador (número = sonido para playNote, letra = tecla)</div>
@@ -191,6 +215,7 @@ export default function App() {
           </>
         )}
       </div>}
+    {showSettings && <SettingsDialog settings={settings} onChange={updateSettings} onClose={() => setShowSettings(false)} />}
     </div>
   )
 }

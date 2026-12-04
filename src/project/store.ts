@@ -32,12 +32,20 @@ for i in range(4):
 `,
 }
 
+const VIZ_EMPTY = `# Visualizador: resalta notas en tu instrumento
+# Colores: "rosa", "amarillo", "verde"
+# Ejemplo:
+#   resaltar(escala_menor(69), "amarillo")
+#   resaltar(69, "rosa")
+`
+
 export const newId = () => 'c' + Math.random().toString(36).slice(2, 8)
 
 export function newCell(group: Group, n: number, overrides: Partial<Cell> = {}): Cell {
   return {
     id: newId(), title: `${GROUP_LABEL[group]} ${n}`, group, code: TEMPLATES[group],
-    startBar: 1, repeat: 1, octUp: 0, octDown: 0, ...overrides,
+    startBar: 1, repeat: 1, octUp: 0, octDown: 0, view: 'editor',
+    viz: group === 'ritmo' ? VIZ_EMPTY.replace('escala_menor(69), "amarillo")\n#   resaltar(69, "rosa")', '0, "verde")') : VIZ_EMPTY, ...overrides,
   }
 }
 
@@ -47,6 +55,10 @@ export function defaultProject(): Project {
     cells: [
       newCell('melodia', 1, {
         title: 'Gancho del verso',
+        viz: `# Visualizador: La menor
+resaltar(escala_menor(69), "amarillo")
+resaltar(69, "rosa")
+`,
         code: `# Gancho del verso (La menor)
 la = 69
 do = 72
@@ -62,6 +74,10 @@ playNote(do, 2)
       }),
       newCell('armonia', 1, {
         title: 'Progresión',
+        viz: `# Visualizador: La menor y su acorde
+resaltar(escala_menor(69), "amarillo")
+resaltar(acorde_menor(69), "verde")
+`,
         code: `# Progresión en La menor
 Am = [57, 60, 64]
 F = [53, 57, 60]
@@ -72,10 +88,15 @@ for acorde in [Am, F, C, G]:
     playNote(acorde, 4)
 `,
       }),
-      newCell('ritmo', 1, { title: 'Batería base' }),
+      newCell('ritmo', 1, {
+        title: 'Batería base',
+        viz: `# Visualizador: sonidos que usa el patrón\nresaltar([0, 2, 4], "verde")\n`,
+      }),
     ],
   }
 }
+
+const MISSING_FIELDS: Partial<Cell> = { view: 'editor', viz: '', octUp: 0, octDown: 0, startBar: 1, repeat: 1 }
 
 export function loadProject(): Project {
   try {
@@ -83,7 +104,8 @@ export function loadProject(): Project {
     if (raw) {
       const p = JSON.parse(raw) as Project
       if (Array.isArray(p.cells) && p.cells.every((c) => typeof c.id === 'string' && typeof c.code === 'string')) {
-        return { bpm: Number(p.bpm) || 100, cells: p.cells }
+        // proyectos guardados con versiones anteriores: se completan los campos nuevos
+        return { bpm: Number(p.bpm) || 100, cells: p.cells.map((c) => ({ ...MISSING_FIELDS, ...c })) }
       }
     }
   } catch { /* se usa el proyecto por defecto */ }

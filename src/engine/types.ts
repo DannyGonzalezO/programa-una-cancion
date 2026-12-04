@@ -18,3 +18,16 @@ export interface RunResult {
   totalBeats: number
   error?: RunError
 }
+
+export type MarkColor = 'rosa' | 'amarillo' | 'verde'
+
+export interface VizMark {
+  pitch: number
+  color: MarkColor
+}
+
+export interface VizResult {
+  ok: boolean
+  marks: VizMark[]
+  error?: RunError
+}

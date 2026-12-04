@@ -42,4 +42,25 @@ assert.deepEqual(r.events.map((e) => e.name), ['x', 'x']) // sin otra variable c
 r = run('def toca(n):\n    playNote(n, 1)\nmi = 76\ntoca(mi)')
 assert.equal(r.events[0].name, 'mi')
 
+// --- Visualizador ---
+const viz = (code) => { py.globals.set('_src', code); return JSON.parse(py.runPython('run_visualizer(_src)')) }
+let v = viz('resaltar(escala_menor(69), "amarillo")\nresaltar(69, "rosa")')
+assert.equal(v.ok, true)
+assert.deepEqual(v.marks.slice(0, 3), [{ pitch: 69, color: 'amarillo' }, { pitch: 71, color: 'amarillo' }, { pitch: 72, color: 'amarillo' }])
+assert.deepEqual(v.marks.at(-1), { pitch: 69, color: 'rosa' })
+v = viz('# sin escala definida\n')
+assert.deepEqual(v.marks, []) // sin resaltar nada, no se destaca nada
+v = viz('resaltar(acorde_menor(69), "verde")')
+assert.deepEqual(v.marks.map((m) => m.pitch), [69, 72, 76])
+v = viz('resaltar(60, "azul")')
+assert.equal(v.ok, false); assert.equal(v.error.line, 1); assert.match(v.error.message, /rosa/)
+v = viz('x = 1\nresaltar(200)')
+assert.equal(v.ok, false); assert.equal(v.error.line, 2)
+v = viz('playNote(60, 1)')
+assert.equal(v.ok, false); assert.equal(v.error.type, 'NameError') // en el visualizador no se toca
+// ayudas también en las celdas normales
+r = run('Am = acorde_menor(57)\nplayNote(Am, 2)\nfor n in escala_mayor(60):\n    playNote(n, 0.5)')
+assert.deepEqual(r.events[0].pitches, [57, 60, 64]); assert.equal(r.events[0].name, 'Am'); assert.equal(r.events.length, 8)
+assert.deepEqual(r.events.slice(1).map((e) => e.pitches[0]), [60, 62, 64, 65, 67, 69, 71])
+
 console.log('engine OK')

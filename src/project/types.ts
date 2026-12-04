@@ -10,6 +10,8 @@ export interface Cell {
   repeat: number // veces que se repite
   octUp: number // octavas extra visibles en el piano roll
   octDown: number
+  view: 'editor' | 'lab' // vista de la celda: Editor o Laboratorio
+  viz: string // script del visualizador (Python): qué notas se resaltan en el instrumento
 }
 
 export interface Project {
@@ -28,3 +30,10 @@ export const DRUM_SOUNDS: Record<number, string> = {
   0: 'Bombo', 2: 'Caja', 4: 'Hi-hat', 5: 'Hi-hat ab.', 7: 'Tom', 9: 'Crash',
 }
 export const DRUM_ROWS = [9, 7, 5, 4, 2, 0] // de arriba hacia abajo en el piano roll
+
+// Colores del visualizador (nombre que ve el estudiante → color de relleno; `dark` para teclas negras)
+export const MARK_FILL: Record<string, { light: string; dark: string }> = {
+  rosa: { light: '#FF6A92', dark: '#C0446A' },
+  amarillo: { light: '#FFB600', dark: '#B07A00' },
+  verde: { light: '#00B76C', dark: '#00804C' },
+}

@@ -80,21 +80,80 @@ def rest(duration=1):
     _cursor += duration
 
 
+# --- Teoría musical: ayudas disponibles en todas las celdas ---
+def _raiz(raiz):
+    if not isinstance(raiz, int) or isinstance(raiz, bool) or not (0 <= raiz <= 127):
+        raise ValueError("La raíz debe ser un número entero entre 0 y 127")
+    return raiz
+
+
+def escala_mayor(raiz):
+    r = _raiz(raiz)
+    return [r + i for i in (0, 2, 4, 5, 7, 9, 11)]
+
+
+def escala_menor(raiz):
+    r = _raiz(raiz)
+    return [r + i for i in (0, 2, 3, 5, 7, 8, 10)]
+
+
+def acorde_mayor(raiz):
+    r = _raiz(raiz)
+    return [r, r + 4, r + 7]
+
+
+def acorde_menor(raiz):
+    r = _raiz(raiz)
+    return [r, r + 3, r + 7]
+
+
+_AYUDAS = {"escala_mayor": escala_mayor, "escala_menor": escala_menor,
+           "acorde_mayor": acorde_mayor, "acorde_menor": acorde_menor}
+
+# --- Visualizador: marcas de color sobre el instrumento ---
+_COLORS = ("rosa", "amarillo", "verde")
+_marks = []
+
+
+def resaltar(nota, color="amarillo"):
+    if color not in _COLORS:
+        raise ValueError('El color debe ser "rosa", "amarillo" o "verde"')
+    for p in (list(nota) if isinstance(nota, (list, tuple)) else [nota]):
+        if not isinstance(p, int) or isinstance(p, bool) or not (0 <= p <= 127):
+            raise ValueError("La nota debe ser un número entero entre 0 y 127")
+        _marks.append({"pitch": p, "color": color})
+
+
+def _error(e, filename):
+    line = getattr(e, "lineno", None)
+    tb = e.__traceback__
+    while tb is not None:
+        if tb.tb_frame.f_code.co_filename == filename:
+            line = tb.tb_lineno
+        tb = tb.tb_next
+    return {"type": type(e).__name__, "message": str(e), "line": line}
+
+
 def run_student_code(source):
     """Devuelve JSON: {ok, events, totalBeats, error?}"""
     global _events, _cursor, _names, _aliases
     _events, _cursor = [], 0.0
     _names, _aliases = _collect_names(source)
-    env = {"playNote": playNote, "rest": rest, "__name__": "__student__"}
+    env = {"playNote": playNote, "rest": rest, "__name__": "__student__", **_AYUDAS}
     try:
         exec(compile(source, "<celda>", "exec"), env)
     except Exception as e:  # el mensaje se muestra al estudiante
-        line = getattr(e, "lineno", None)
-        tb = e.__traceback__
-        while tb is not None:
-            if tb.tb_frame.f_code.co_filename == "<celda>":
-                line = tb.tb_lineno
-            tb = tb.tb_next
-        return json.dumps({"ok": False, "error": {"type": type(e).__name__, "message": str(e), "line": line},
-                           "events": _events, "totalBeats": _cursor})
+        return json.dumps({"ok": False, "error": _error(e, "<celda>"), "events": _events, "totalBeats": _cursor})
     return json.dumps({"ok": True, "events": _events, "totalBeats": _cursor})
+
+
+def run_visualizer(source):
+    """Devuelve JSON: {ok, marks, error?}. Cada marca es {pitch, color}; la última manda."""
+    global _marks
+    _marks = []
+    env = {"resaltar": resaltar, "__name__": "__visualizador__", **_AYUDAS}
+    try:
+        exec(compile(source, "<visualizador>", "exec"), env)
+    except Exception as e:
+        return json.dumps({"ok": False, "error": _error(e, "<visualizador>"), "marks": _marks})
+    return json.dumps({"ok": True, "marks": _marks})

@@ -1,4 +1,4 @@
-import { DRUM_ROWS, DRUM_SOUNDS } from '../project/types'
+import { DRUM_ROWS, DRUM_SOUNDS, MARK_FILL } from '../project/types'
 import type { NoteEvent } from '../engine/types'
 
 const BLACK = [1, 3, 6, 8, 10]
@@ -13,9 +13,10 @@ interface Props {
   octDown: number
   drum: boolean
   color: string
+  colorOf?: (pitch: number) => string | null // teclas marcadas por el visualizador (Laboratorio)
 }
 
-export function PianoRoll({ events, totalBeats, beat, active, showVars, octUp, octDown, drum, color }: Props) {
+export function PianoRoll({ events, totalBeats, beat, active, showVars, octUp, octDown, drum, color, colorOf }: Props) {
   const beats = Math.max(4, Math.ceil(totalBeats / 4) * 4)
   const bars = beats / 4
   let rows: number[]
@@ -49,9 +50,12 @@ export function PianoRoll({ events, totalBeats, beat, active, showVars, octUp, o
       <div className="roll-body" style={{ height: rows.length * rowH }}>
         {rows.map((p) => {
           const black = !drum && BLACK.includes(p % 12)
+          const mark = colorOf?.(p)
+          const keyStyle: React.CSSProperties = { fontSize: rowH < 10 ? 7 : 9 }
+          if (mark) { keyStyle.background = MARK_FILL[mark][black ? 'dark' : 'light']; keyStyle.color = black ? '#FFFFFF' : '#282733' }
           return (
             <div key={p} className="roll-row">
-              <div className={`roll-key ${drum ? 'drum' : black ? 'black' : 'white'}`} style={{ fontSize: rowH < 10 ? 7 : 9 }}>
+              <div className={`roll-key ${drum ? 'drum' : black ? 'black' : 'white'}`} style={keyStyle}>
                 {drum ? DRUM_SOUNDS[p] : p}
               </div>
               <div className={`roll-cell ${black ? 'dark' : ''}`} />
