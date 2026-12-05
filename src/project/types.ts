@@ -39,9 +39,10 @@ export const INSTRUMENT_LABEL: Record<Instrument, string> = { synth: 'Sintetizad
 
 // Batería: número de nota → sonido (los números que usan los estudiantes en playNote)
 export const DRUM_SOUNDS: Record<number, string> = {
-  0: 'Bombo', 2: 'Caja', 4: 'Hi-hat', 5: 'Hi-hat ab.', 7: 'Tom', 9: 'Crash',
+  0: 'Bombo', 2: 'Caja', 3: 'Aro de caja', 4: 'Hi-hat', 5: 'Hi-hat ab.', 7: 'Tom medio', 8: 'Tom agudo',
+  9: 'Crash', 10: 'Ride', 11: 'Tom grave', 12: 'Splash', 13: 'China',
 }
-export const DRUM_ROWS = [9, 7, 5, 4, 2, 0] // de arriba hacia abajo en el piano roll
+export const DRUM_ROWS = [13, 12, 10, 9, 8, 7, 11, 5, 4, 3, 2, 0] // de arriba hacia abajo en el piano roll
 
 // Colores del visualizador (nombre que ve el estudiante → color de relleno; `dark` para teclas negras)
 export const MARK_FILL: Record<string, { light: string; dark: string }> = {

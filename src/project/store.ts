@@ -19,7 +19,7 @@ F = [53, 57, 60]
 playNote(Am, 4)
 playNote(F, 4)
 `,
-  ritmo: `# Ritmo (0 bombo, 2 caja, 4 hi-hat, 5 hi-hat abierto, 7 tom, 9 crash)
+  ritmo: `# Ritmo (0 bombo, 2 caja, 3 aro, 4 hi-hat, 5 hi-hat abierto, 7 tom medio, 8 tom agudo, 11 tom grave, 9 crash, 10 ride, 12 splash, 13 china)
 bombo = 0
 caja = 2
 hihat = 4

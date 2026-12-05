@@ -2,10 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { drumHit } from '../engine/sequencer'
 import { DRUM_SOUNDS, MARK_FILL, type Kit } from '../project/types'
 
-// Disposición de los pads (arriba: platillos y tom; abajo: bombo, caja y hi-hat) y su tecla del computador.
+// Disposición de los pads (arriba: platillos; al medio: toms y hi-hat abierto; abajo: bombo, caja y hi-hat) y su tecla del computador.
 const PADS: { pitch: number; code: string; char: string }[] = [
-  { pitch: 9, code: 'KeyQ', char: 'Q' }, { pitch: 7, code: 'KeyW', char: 'W' }, { pitch: 5, code: 'KeyE', char: 'E' },
-  { pitch: 0, code: 'KeyA', char: 'A' }, { pitch: 2, code: 'KeyS', char: 'S' }, { pitch: 4, code: 'KeyD', char: 'D' },
+  { pitch: 9, code: 'KeyQ', char: 'Q' }, { pitch: 10, code: 'KeyW', char: 'W' }, { pitch: 12, code: 'KeyE', char: 'E' }, { pitch: 13, code: 'KeyR', char: 'R' },
+  { pitch: 8, code: 'KeyA', char: 'A' }, { pitch: 7, code: 'KeyS', char: 'S' }, { pitch: 11, code: 'KeyD', char: 'D' }, { pitch: 5, code: 'KeyF', char: 'F' },
+  { pitch: 0, code: 'KeyZ', char: 'Z' }, { pitch: 2, code: 'KeyX', char: 'X' }, { pitch: 3, code: 'KeyC', char: 'C' }, { pitch: 4, code: 'KeyV', char: 'V' },
 ]
 
 interface Props {

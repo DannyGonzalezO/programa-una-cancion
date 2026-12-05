@@ -95,6 +95,11 @@ function synthKit(): DrumFn {
     return m
   }
   const hat = metal(0.05, -26, 5000)
+  const rim = new Tone.MembraneSynth({ pitchDecay: 0.01, octaves: 2, envelope: { attack: 0.001, decay: 0.05, sustain: 0, release: 0.02 } }).toDestination()
+  rim.volume.value = -8
+  const ride = metal(0.9, -28, 6500)
+  const splash = metal(0.5, -26, 5500)
+  const china = metal(0.9, -24, 2500)
   const openHat = metal(0.3, -26, 5000)
   const crash = metal(1.2, -24, 3000)
   const fn: DrumFn = (pitch, time) => {
@@ -104,6 +109,12 @@ function synthKit(): DrumFn {
     else if (pitch === 5) openHat.triggerAttackRelease(0.3, time)
     else if (pitch === 7) tom.triggerAttackRelease('G2', 0.25, time)
     else if (pitch === 9) crash.triggerAttackRelease(1, time)
+    else if (pitch === 3) rim.triggerAttackRelease('E4', 0.05, time)
+    else if (pitch === 8) tom.triggerAttackRelease('C3', 0.25, time)
+    else if (pitch === 11) tom.triggerAttackRelease('D2', 0.3, time)
+    else if (pitch === 10) ride.triggerAttackRelease(1, time)
+    else if (pitch === 12) splash.triggerAttackRelease(0.6, time)
+    else if (pitch === 13) china.triggerAttackRelease(1, time)
   }
   return (kits.sintetica = fn)
 }
@@ -307,8 +318,13 @@ export function stopRecording(): RecNote[] {
 }
 
 // --- Baterías con muestras reales (public/samples/<kit>/) ---
-const KIT_FILES: Record<number, string> = { 0: 'bombo', 2: 'caja', 4: 'hihat', 5: 'hihat_ab', 7: 'tom', 9: 'crash' }
-const KIT_PRESENT: Partial<Record<Kit, number[]>> = { kit_rustico: [0, 2, 4, 5, 7, 9], kit_vivo: [0, 2, 4, 5, 7, 9], kit_potente: [0, 2, 4, 5, 9] } // el potente no trae tom
+const KIT_FILES: Record<number, string> = { 0: 'bombo', 2: 'caja', 3: 'aro', 4: 'hihat', 5: 'hihat_ab', 7: 'tom', 8: 'tom_agudo', 9: 'crash', 10: 'ride', 11: 'tom_grave', 12: 'splash', 13: 'china' }
+// Sonidos con muestra en cada kit; los que faltan suenan con el kit sintetizado (el potente no trae toms, splash ni china)
+const KIT_PRESENT: Partial<Record<Kit, number[]>> = {
+  kit_rustico: [0, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13],
+  kit_vivo: [0, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13],
+  kit_potente: [0, 2, 3, 4, 5, 9, 10],
+}
 
 function sampleKit(kit: Kit): DrumFn {
   const synth = synthKit()

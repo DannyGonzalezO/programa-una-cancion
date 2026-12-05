@@ -9,6 +9,6 @@ Muestras de instrumentos incluidas en esta aplicación:
 
 Se recortó la cantidad de notas para reducir el peso de la descarga; el resto se obtiene por transposición.
 
-Baterías (cada kit usa un golpe de bombo, caja, hi-hat cerrado y abierto, tom y crash, recortados y convertidos a mp3):
-- kit_rustico (Big Rusty Drums), kit_vivo (Swirly Drums) y kit_potente (Unruly Drums, sin tom): Karoryfer Samples,
+Baterías (cada kit usa un golpe de cada sonido (bombo, caja, aro, hi-hats, toms, crash, ride, splash, china), recortados y convertidos a mp3):
+- kit_rustico (Big Rusty Drums), kit_vivo (Swirly Drums) y kit_potente (Unruly Drums, sin toms, splash ni china): Karoryfer Samples,
   dominio público (CC0 1.0), https://github.com/sfzinstruments — https://www.karoryfer.com/karoryfer-samples
