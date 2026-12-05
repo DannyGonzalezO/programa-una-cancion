@@ -58,7 +58,7 @@ export function CellView({ cell, result, beat, active, showVars, playing, viz, u
         )}
       </div>
       {cell.view === 'lab' ? (
-        <LabView cell={cell} result={result} viz={viz} beat={beat} active={active} showVars={showVars} unlocked={unlocked} keyboard={keyboard} color={color} onViz={(script) => onChange({ viz: script })} onBoard={(board: Board) => onChange(boardPatch(board))} recording={recording} />
+        <LabView cell={cell} result={result} viz={viz} beat={beat} active={active} showVars={showVars} unlocked={unlocked} keyboard={keyboard} color={color} onViz={(script) => onChange({ viz: script })} onBoard={(board: Board) => onChange(boardPatch(board))} onSound={(sound: Sound) => onChange({ sound })} recording={recording} />
       ) : (
       <div className="cols">
         <CodeEditor code={cell.code} onChange={(code) => onChange({ code })} activeLines={activeLines} errorLine={result?.error?.line ?? null} label={`Código de ${cell.title}`} />

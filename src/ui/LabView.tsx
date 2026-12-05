@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { NoteEvent, VizMark } from '../engine/types'
-import { BOARDS, BOARD_LABEL, instrumentOf, type Board, type Cell } from '../project/types'
+import { BOARDS, BOARD_LABEL, SOUNDS, SOUND_LABEL, instrumentOf, type Board, type Cell, type Sound } from '../project/types'
 import { ApoyoPanel, MODES, NAMES, apoyoPcs } from './ApoyoPanel'
 import { CodeEditor } from './CodeEditor'
 import { DrumPads } from './DrumPads'
@@ -28,6 +28,7 @@ interface Props {
   color: string
   onViz: (script: string) => void
   onBoard: (b: Board) => void
+  onSound: (s: Sound) => void
   recording: {
     rec: RecState
     busy: boolean
@@ -41,7 +42,7 @@ interface Props {
   }
 }
 
-export function LabView({ cell, result, viz, beat, active, showVars, unlocked, keyboard, color, onViz, onBoard, recording }: Props) {
+export function LabView({ cell, result, viz, beat, active, showVars, unlocked, keyboard, color, onViz, onBoard, onSound, recording }: Props) {
   const drum = instrumentOf(cell.group) === 'drums'
   const [dev, setDev] = useState(false) // false = Visualizador, true = Desarrollo de Visualizador
   const [apoyo, setApoyo] = useState(false)
@@ -77,6 +78,7 @@ export function LabView({ cell, result, viz, beat, active, showVars, unlocked, k
               {BOARDS.map((b) => <button key={b} className={`btn ${cell.board === b ? 'on' : ''}`} aria-pressed={cell.board === b} onClick={() => onBoard(b)}>{BOARD_LABEL[b]}</button>)}
             </span>
           )}
+          {!drum && <label>Sonido <select className="sk" aria-label="Sonido del instrumento" value={cell.sound} onChange={(e) => onSound(e.target.value as Sound)}>{SOUNDS.map((x) => <option key={x} value={x}>{SOUND_LABEL[x]}</option>)}</select></label>}
           <span className="grow" />
           {unlocked && !drum && <button className={`btn ${apoyo ? 'ong' : ''}`} aria-pressed={apoyo} onClick={() => setApoyo(!apoyo)}>Visualizador de apoyo</button>}
           <span className="seg" role="group" aria-label="Modo del laboratorio">

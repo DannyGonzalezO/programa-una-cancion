@@ -2,6 +2,7 @@ import * as Tone from 'tone'
 import { projectBeats, trackOffsets, type CellTrack } from './timeline'
 import type { NoteEvent } from './types'
 import type { Sound } from '../project/types'
+import { SAMPLES } from './samples'
 import type { RecNote } from './transcribe'
 
 const midiToName = (m: number) => Tone.Frequency(m, 'midi').toNote()
@@ -19,16 +20,17 @@ interface Voice {
 }
 const synths: Partial<Record<Sound, Voice>> = {}
 
-// Instrumentos con muestras reales (public/samples/<sonido>/): nota → archivo
-const SAMPLES: Partial<Record<Sound, Record<string, string>>> = {"bajo": {"C#1": "Cs1.mp3", "G1": "G1.mp3", "C#2": "Cs2.mp3", "G2": "G2.mp3", "C#3": "Cs3.mp3", "G3": "G3.mp3", "C#4": "Cs4.mp3", "G4": "G4.mp3", "C#5": "Cs5.mp3"}, "guitarra": {"D2": "D2.mp3", "E2": "E2.mp3", "F#2": "Fs2.mp3", "G#2": "Gs2.mp3", "A#2": "As2.mp3", "C3": "C3.mp3", "D3": "D3.mp3", "E3": "E3.mp3", "F#3": "Fs3.mp3", "G#3": "Gs3.mp3", "A#3": "As3.mp3", "C4": "C4.mp3", "D4": "D4.mp3", "E4": "E4.mp3", "F#4": "Fs4.mp3", "G#4": "Gs4.mp3", "A#4": "As4.mp3", "C5": "C5.mp3", "D5": "D5.mp3"}, "guitarraelec": {"C#2": "Cs2.mp3", "E2": "E2.mp3", "F#2": "Fs2.mp3", "A2": "A2.mp3", "C3": "C3.mp3", "D#3": "Ds3.mp3", "F#3": "Fs3.mp3", "A3": "A3.mp3", "C4": "C4.mp3", "D#4": "Ds4.mp3", "F#4": "Fs4.mp3", "A4": "A4.mp3", "C5": "C5.mp3", "D#5": "Ds5.mp3", "F#5": "Fs5.mp3", "A5": "A5.mp3", "C6": "C6.mp3"}}
+// Instrumentos con muestras reales (public/samples/<sonido>/): ver samples.ts
+// Volumen por sonido (dB) para que todos suenen parecido de fuerte
+const SAMPLE_VOLUME: Partial<Record<Sound, number>> = { guitarraover: -4, guitarradist: -6, bajopua: -2, bajoslap: -2, bajosynth2: -4, guitarramuted: 2 }
 const sampleBase = (sound: Sound) => `${import.meta.env.BASE_URL}samples/${sound}/`
 
 /** Usa las muestras cuando ya cargaron; mientras tanto (o si fallan) suena el sintetizador de respaldo. */
-function sampled(sound: Sound, fallback: Tone.PolySynth, volume: number): Voice {
+function sampled(sound: Sound, fallback: Voice & { volume?: unknown }, volume: number): Voice {
   let ready = false
-  const sampler = new Tone.Sampler({ urls: SAMPLES[sound]!, baseUrl: sampleBase(sound), release: 0.8, onload: () => { ready = true }, onerror: () => { ready = false } }).toDestination()
+  const sampler = new Tone.Sampler({ urls: SAMPLES[sound], baseUrl: sampleBase(sound), release: 0.8, onload: () => { ready = true }, onerror: () => { ready = false } }).toDestination()
   sampler.volume.value = volume
-  const pick = (): Voice => (ready ? sampler : fallback)
+  const pick = (): Voice => (ready ? sampler : (fallback as Voice))
   return {
     triggerAttack: (n, t) => pick().triggerAttack(n, t),
     triggerRelease: (n, t) => { fallback.triggerRelease(n, t); if (ready) sampler.triggerRelease(n, t) }, // por si empezó con el respaldo
@@ -39,7 +41,7 @@ function sampled(sound: Sound, fallback: Tone.PolySynth, volume: number): Voice 
 
 /** Empieza a descargar las muestras de un sonido (para que estén listas al tocar). */
 export function preloadSound(sound: Sound) {
-  if (SAMPLES[sound]) getSynth(sound)
+  if (sound in SAMPLES) getSynth(sound)
 }
 let kit: ((pitch: number, time: number) => void) | null = null
 
@@ -61,15 +63,16 @@ function getSynth(sound: Sound = 'piano'): Voice {
     case 'bajosynth':
       ps = filtered(Tone.Synth, { oscillator: { type: 'square' }, envelope: { attack: 0.005, decay: 0.25, sustain: 0.5, release: 0.15 } }, 700, -8)
       break
-    case 'bajo':
-      ps = sampled('bajo', filtered(Tone.FMSynth, { harmonicity: 1, modulationIndex: 1.5, envelope: { attack: 0.005, decay: 0.5, sustain: 0.35, release: 0.25 }, modulation: { type: 'sine' }, modulationEnvelope: { attack: 0.005, decay: 0.3, sustain: 0.1, release: 0.2 } }, 1400, -4), 0)
-      break
-    case 'guitarra':
-    case 'guitarraelec':
-      ps = sampled(sound, filtered(Tone.FMSynth, { harmonicity: 2.01, modulationIndex: 6, envelope: { attack: 0.002, decay: 0.9, sustain: 0.05, release: 0.5 }, modulationEnvelope: { attack: 0.002, decay: 0.25, sustain: 0, release: 0.3 } }, 3800, -10), 0)
-      break
     default:
-      ps = new Tone.PolySynth(Tone.Synth, { oscillator: { type: 'triangle8' }, envelope: { attack: 0.005, decay: 0.3, sustain: 0.25, release: 0.8 } }).toDestination()
+      if (sound in SAMPLES) {
+        const bass = sound.startsWith('bajo')
+        const fm = bass
+          ? filtered(Tone.FMSynth, { harmonicity: 1, modulationIndex: 1.5, envelope: { attack: 0.005, decay: 0.5, sustain: 0.35, release: 0.25 }, modulation: { type: 'sine' }, modulationEnvelope: { attack: 0.005, decay: 0.3, sustain: 0.1, release: 0.2 } }, 1400, -4)
+          : filtered(Tone.FMSynth, { harmonicity: 2.01, modulationIndex: 6, envelope: { attack: 0.002, decay: 0.9, sustain: 0.05, release: 0.5 }, modulationEnvelope: { attack: 0.002, decay: 0.25, sustain: 0, release: 0.3 } }, 3800, -10)
+        ps = sampled(sound, fm, SAMPLE_VOLUME[sound] ?? 0)
+      } else {
+        ps = new Tone.PolySynth(Tone.Synth, { oscillator: { type: 'triangle8' }, envelope: { attack: 0.005, decay: 0.3, sustain: 0.25, release: 0.8 } }).toDestination()
+      }
   }
   return (synths[sound] = ps)
 }

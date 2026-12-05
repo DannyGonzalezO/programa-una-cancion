@@ -7,7 +7,7 @@ import type { NoteEvent } from './engine/types'
 import { useSettings } from './settings'
 import { useOffline, type OfflineState } from './offline'
 import { loadProject, newCell, saveProject } from './project/store'
-import { BOARDS, BOARD_LABEL, GROUPS, GROUP_COLOR, GROUP_LABEL, SOUND_LABEL, boardPatch, instrumentOf, type Cell, type Group, type Project } from './project/types'
+import { BOARDS, BOARD_LABEL, GROUPS, GROUP_COLOR, GROUP_LABEL, SOUNDS, SOUND_LABEL, boardPatch, type Sound, instrumentOf, type Cell, type Group, type Project } from './project/types'
 import { ArrangementView } from './ui/ArrangementView'
 import { CellView, type CellResult } from './ui/CellView'
 import type { VizState } from './ui/LabView'
@@ -256,6 +256,7 @@ export default function App() {
             <span className="seg" role="group" aria-label="Instrumento de abajo">
               {BOARDS.map((b) => <button key={b} className={`btn ${current!.board === b ? 'on' : ''}`} aria-pressed={current!.board === b} onClick={() => patchCell(current!.id, boardPatch(b))}>{BOARD_LABEL[b]}</button>)}
             </span>
+            {' '}<label>Sonido <select className="sk" aria-label="Sonido del instrumento de abajo" value={current!.sound} onChange={(e) => patchCell(current!.id, { sound: e.target.value as Sound })}>{SOUNDS.map((x) => <option key={x} value={x}>{SOUND_LABEL[x]}</option>)}</select></label>
             {current!.board === 'teclado'
               ? <Piano playing={soundingPitches} sound={current!.sound} />
               : <Fretboard kind={current!.board} sound={current!.sound} playing={soundingPitches} />}

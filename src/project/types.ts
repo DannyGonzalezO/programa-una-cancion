@@ -1,7 +1,10 @@
 export type Group = 'melodia' | 'armonia' | 'ritmo'
 export type Instrument = 'synth' | 'drums'
 /** Timbre de las celdas melódicas (la batería tiene su propio kit). */
-export type Sound = 'piano' | 'synth' | 'bajosynth' | 'bajo' | 'guitarra' | 'guitarraelec'
+export type Sound =
+  | 'piano' | 'synth'
+  | 'bajosynth' | 'bajosynth2' | 'bajo' | 'bajopua' | 'bajoslap'
+  | 'guitarra' | 'guitarranylon' | 'guitarraelec' | 'guitarramuted' | 'guitarraover' | 'guitarradist'
 /** Cómo se muestra y se toca el instrumento en el Laboratorio. */
 export type Board = 'teclado' | 'guitarra' | 'bajo'
 
@@ -44,8 +47,16 @@ export const MARK_FILL: Record<string, { light: string; dark: string }> = {
   verde: { light: '#00B76C', dark: '#00804C' },
 }
 
-export const SOUNDS: Sound[] = ['piano', 'synth', 'bajosynth', 'bajo', 'guitarra', 'guitarraelec']
-export const SOUND_LABEL: Record<Sound, string> = { piano: 'Piano', synth: 'Synth', bajosynth: 'Bajo synth', bajo: 'Bajo eléctrico', guitarra: 'Guitarra acústica', guitarraelec: 'Guitarra eléctrica' }
+export const SOUNDS: Sound[] = [
+  'piano', 'synth', 'bajosynth', 'bajosynth2', 'bajo', 'bajopua', 'bajoslap',
+  'guitarra', 'guitarranylon', 'guitarraelec', 'guitarramuted', 'guitarraover', 'guitarradist',
+]
+export const SOUND_LABEL: Record<Sound, string> = {
+  piano: 'Piano', synth: 'Synth',
+  bajosynth: 'Bajo synth', bajosynth2: 'Bajo synth 2', bajo: 'Bajo eléctrico', bajopua: 'Bajo con púa', bajoslap: 'Bajo slap',
+  guitarra: 'Guitarra acústica (acero)', guitarranylon: 'Guitarra acústica (nylon)', guitarraelec: 'Guitarra eléctrica',
+  guitarramuted: 'Guitarra apagada', guitarraover: 'Guitarra overdrive', guitarradist: 'Guitarra distorsión',
+}
 export const BOARDS: Board[] = ['teclado', 'guitarra', 'bajo']
 export const BOARD_LABEL: Record<Board, string> = { teclado: 'Teclado', guitarra: 'Guitarra', bajo: 'Bajo' }
 /** Afinación de cada mástil, de la cuerda más grave a la más aguda (notas MIDI). */
