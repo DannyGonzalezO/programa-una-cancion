@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { drumHit } from '../engine/sequencer'
-import { DRUM_SOUNDS, MARK_FILL } from '../project/types'
+import { DRUM_SOUNDS, MARK_FILL, type Kit } from '../project/types'
 
 // Disposición de los pads (arriba: platillos y tom; abajo: bombo, caja y hi-hat) y su tecla del computador.
 const PADS: { pitch: number; code: string; char: string }[] = [
@@ -11,19 +11,20 @@ const PADS: { pitch: number; code: string; char: string }[] = [
 interface Props {
   playing: number[] // sonidos que suenan en la reproducción (para resaltarlos)
   colorOf?: (pitch: number) => string | null // marca de color del visualizador
+  kit?: Kit // kit con el que suenan los pads
   keyboard?: boolean // si responde al teclado del computador (solo un instrumento a la vez)
 }
 
-export function DrumPads({ playing, colorOf, keyboard = true }: Props) {
+export function DrumPads({ playing, colorOf, kit = 'sintetica', keyboard = true }: Props) {
   const [flash, setFlash] = useState<Set<number>>(new Set())
   const timers = useRef<Record<number, number>>({})
 
   const hit = useCallback((pitch: number) => {
-    void drumHit(pitch)
+    void drumHit(pitch, kit)
     setFlash((s) => new Set(s).add(pitch))
     window.clearTimeout(timers.current[pitch])
     timers.current[pitch] = window.setTimeout(() => setFlash((s) => { const n = new Set(s); n.delete(pitch); return n }), 120)
-  }, [])
+  }, [kit])
 
   useEffect(() => {
     if (!keyboard) return

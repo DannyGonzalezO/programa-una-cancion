@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { runCode, runVisualizer } from './engine/runner'
-import { play, preloadSound, setBpm, setLoop, startRecording, stop, stopRecording, update } from './engine/sequencer'
+import { play, preloadKit, preloadSound, setBpm, setLoop, startRecording, stop, stopRecording, update } from './engine/sequencer'
 import { transcribe, type Transcription } from './engine/transcribe'
 import { localBeat, type CellTrack } from './engine/timeline'
 import type { NoteEvent } from './engine/types'
 import { useSettings } from './settings'
 import { useOffline, type OfflineState } from './offline'
 import { loadProject, newCell, saveProject } from './project/store'
-import { BOARDS, BOARD_LABEL, GROUPS, GROUP_COLOR, GROUP_LABEL, SOUNDS, SOUND_LABEL, boardPatch, type Sound, instrumentOf, type Cell, type Group, type Project } from './project/types'
+import { BOARDS, BOARD_LABEL, GROUPS, GROUP_COLOR, GROUP_LABEL, SOUNDS, SOUND_LABEL, KITS, KIT_LABEL, boardPatch, type Kit, type Sound, instrumentOf, type Cell, type Group, type Project } from './project/types'
 import { ArrangementView } from './ui/ArrangementView'
 import { CellView, type CellResult } from './ui/CellView'
 import type { VizState } from './ui/LabView'
@@ -68,7 +68,7 @@ export default function App() {
     p.cells
       .filter((c) => (m === 'all' || c.id === m) && (res[c.id]?.totalBeats ?? 0) > 0)
       .map((c) => ({
-        id: c.id, instrument: instrumentOf(c.group), sound: c.sound, events: res[c.id]!.events, totalBeats: res[c.id]!.totalBeats,
+        id: c.id, instrument: instrumentOf(c.group), sound: c.sound, kit: c.kit, events: res[c.id]!.events, totalBeats: res[c.id]!.totalBeats,
         startBar: m === 'all' ? c.startBar : 1, repeat: m === 'all' ? c.repeat : 1,
       }))
 
@@ -117,6 +117,8 @@ export default function App() {
   // descarga con tiempo las muestras de los sonidos que usan las celdas
   const soundsKey = project.cells.map((c) => c.sound).join()
   useEffect(() => { project.cells.forEach((c) => preloadSound(c.sound)) }, [soundsKey])
+  const kitsKey = project.cells.map((c) => c.kit).join()
+  useEffect(() => { project.cells.forEach((c) => c.group === 'ritmo' && preloadKit(c.kit)) }, [kitsKey])
   useEffect(() => { setBpm(project.bpm) }, [project.bpm])
   useEffect(() => {
     const t = setTimeout(() => saveProject(project), 300)
@@ -246,7 +248,8 @@ export default function App() {
         {group === 'ritmo' ? (
           <>
             <div className="piano-title">Batería — haz clic o usa el teclado del computador (número = sonido para playNote, letra = tecla)</div>
-            <DrumPads playing={soundingDrums} />
+            {current && <label>Kit <select className="sk" aria-label="Kit de batería de abajo" value={current.kit} onChange={(e) => patchCell(current.id, { kit: e.target.value as Kit })}>{KITS.map((k) => <option key={k} value={k}>{KIT_LABEL[k]}</option>)}</select></label>}
+            <DrumPads playing={soundingDrums} kit={current?.kit} />
           </>
         ) : (
           <>

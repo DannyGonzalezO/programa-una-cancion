@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import type { NoteEvent, RunError } from '../engine/types'
-import { GROUP_COLOR, GROUP_LABEL, INSTRUMENT_LABEL, SOUNDS, boardPatch, SOUND_LABEL, instrumentOf, type Board, type Cell, type Sound } from '../project/types'
+import { GROUP_COLOR, GROUP_LABEL, KITS, KIT_LABEL, SOUNDS, boardPatch, SOUND_LABEL, instrumentOf, type Board, type Cell, type Kit, type Sound } from '../project/types'
 import { CodeEditor } from './CodeEditor'
 import { LabView, type VizState } from './LabView'
 import type { ComponentProps } from 'react'
@@ -40,7 +40,7 @@ export function CellView({ cell, result, beat, active, showVars, playing, viz, u
       <div className="ttl cell-ttl">
         <span className="swatch" style={{ background: color }} />
         <input className="sk title-input" type="text" aria-label="Título de la celda" value={cell.title} onChange={(e) => onChange({ title: e.target.value })} />
-        <span className="grow">— {GROUP_LABEL[cell.group]} · {drum ? INSTRUMENT_LABEL.drums : SOUND_LABEL[cell.sound]}</span>
+        <span className="grow">— {GROUP_LABEL[cell.group]} · {drum ? KIT_LABEL[cell.kit] : SOUND_LABEL[cell.sound]}</span>
         <button className="cb" aria-label="Eliminar celda" onClick={onDelete}>×</button>
       </div>
       <div className="toolbar">
@@ -49,6 +49,7 @@ export function CellView({ cell, result, beat, active, showVars, playing, viz, u
           <button className={`btn ${cell.view === 'editor' ? 'on' : ''}`} aria-pressed={cell.view === 'editor'} onClick={() => onChange({ view: 'editor' })}>Editor</button>
           <button className={`btn ${cell.view === 'lab' ? 'on' : ''}`} aria-pressed={cell.view === 'lab'} onClick={() => onChange({ view: 'lab' })}>Laboratorio</button>
         </span>
+        {drum && <label>Kit <select className="sk" aria-label="Kit de la celda" value={cell.kit} onChange={(e) => onChange({ kit: e.target.value as Kit })}>{KITS.map((k) => <option key={k} value={k}>{KIT_LABEL[k]}</option>)}</select></label>}
         {!drum && (
           <>
             <label>Sonido <select className="sk" aria-label="Sonido de la celda" value={cell.sound} onChange={(e) => onChange({ sound: e.target.value as Sound })}>{SOUNDS.map((s) => <option key={s} value={s}>{SOUND_LABEL[s]}</option>)}</select></label>
@@ -58,7 +59,7 @@ export function CellView({ cell, result, beat, active, showVars, playing, viz, u
         )}
       </div>
       {cell.view === 'lab' ? (
-        <LabView cell={cell} result={result} viz={viz} beat={beat} active={active} showVars={showVars} unlocked={unlocked} keyboard={keyboard} color={color} onViz={(script) => onChange({ viz: script })} onBoard={(board: Board) => onChange(boardPatch(board))} onSound={(sound: Sound) => onChange({ sound })} recording={recording} />
+        <LabView cell={cell} result={result} viz={viz} beat={beat} active={active} showVars={showVars} unlocked={unlocked} keyboard={keyboard} color={color} onViz={(script) => onChange({ viz: script })} onBoard={(board: Board) => onChange(boardPatch(board))} onSound={(sound: Sound) => onChange({ sound })} onKit={(kit) => onChange({ kit })} recording={recording} />
       ) : (
       <div className="cols">
         <CodeEditor code={cell.code} onChange={(code) => onChange({ code })} activeLines={activeLines} errorLine={result?.error?.line ?? null} label={`Código de ${cell.title}`} />

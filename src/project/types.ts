@@ -5,6 +5,8 @@ export type Sound =
   | 'piano' | 'pianoclasico' | 'synth'
   | 'bajosynth' | 'bajosynth2' | 'bajo' | 'bajopua' | 'bajoslap'
   | 'guitarra' | 'guitarranylon' | 'guitarraelec' | 'guitarramuted' | 'guitarraover' | 'guitarradist'
+/** Kit de batería (las celdas de Ritmo): el sintetizado de siempre o baterías con muestras reales. */
+export type Kit = 'sintetica' | 'kit_rustico' | 'kit_vivo' | 'kit_potente'
 /** Cómo se muestra y se toca el instrumento en el Laboratorio. */
 export type Board = 'teclado' | 'guitarra' | 'bajo'
 
@@ -19,6 +21,7 @@ export interface Cell {
   octDown: number
   view: 'editor' | 'lab' // vista de la celda: Editor o Laboratorio
   sound: Sound // timbre (solo Melodía y Armonía)
+  kit: Kit // kit de batería (solo Ritmo)
   board: Board // instrumento visible en el Laboratorio
   viz: string // script del visualizador (Python): qué notas se resaltan en el instrumento
 }
@@ -66,3 +69,8 @@ export const FRETS = 12
 /** Al elegir un instrumento visible, el sonido pasa al que le corresponde (se puede cambiar después). */
 export const boardPatch = (board: Board): Partial<Pick<Cell, 'board' | 'sound'>> =>
   board === 'guitarra' ? { board, sound: 'guitarra' } : board === 'bajo' ? { board, sound: 'bajo' } : { board }
+
+export const KITS: Kit[] = ['sintetica', 'kit_rustico', 'kit_vivo', 'kit_potente']
+export const KIT_LABEL: Record<Kit, string> = {
+  sintetica: 'Batería sintetizada', kit_rustico: 'Batería rock (Big Rusty)', kit_vivo: 'Batería abierta (Swirly)', kit_potente: 'Batería potente (Unruly)',
+}

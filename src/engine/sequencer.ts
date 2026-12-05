@@ -1,7 +1,7 @@
 import * as Tone from 'tone'
 import { projectBeats, trackOffsets, type CellTrack } from './timeline'
 import type { NoteEvent } from './types'
-import type { Sound } from '../project/types'
+import type { Kit, Sound } from '../project/types'
 import { SAMPLES } from './samples'
 import type { RecNote } from './transcribe'
 
@@ -43,7 +43,8 @@ function sampled(sound: Sound, fallback: Voice & { volume?: unknown }, volume: n
 export function preloadSound(sound: Sound) {
   if (sound in SAMPLES) getSynth(sound)
 }
-let kit: ((pitch: number, time: number) => void) | null = null
+type DrumFn = (pitch: number, time: number) => void
+const kits: Partial<Record<Kit, DrumFn>> = {}
 
 /** Un instrumento por timbre; los de bajo y guitarra pasan por un filtro para sonar más redondos. */
 function getSynth(sound: Sound = 'piano'): Voice {
@@ -79,8 +80,8 @@ function getSynth(sound: Sound = 'piano'): Voice {
   return (synths[sound] = ps)
 }
 
-function getKit() {
-  if (kit) return kit
+function synthKit(): DrumFn {
+  if (kits.sintetica) return kits.sintetica
   const kick = new Tone.MembraneSynth({ pitchDecay: 0.04, octaves: 5, envelope: { attack: 0.001, decay: 0.25, sustain: 0, release: 0.1 } }).toDestination()
   kick.volume.value = -4
   const tom = new Tone.MembraneSynth({ pitchDecay: 0.06, octaves: 3, envelope: { attack: 0.001, decay: 0.3, sustain: 0, release: 0.1 } }).toDestination()
@@ -96,7 +97,7 @@ function getKit() {
   const hat = metal(0.05, -26, 5000)
   const openHat = metal(0.3, -26, 5000)
   const crash = metal(1.2, -24, 3000)
-  kit = (pitch, time) => {
+  const fn: DrumFn = (pitch, time) => {
     if (pitch === 0) kick.triggerAttackRelease('C1', 0.2, time)
     else if (pitch === 2) snare.triggerAttackRelease(0.1, time)
     else if (pitch === 4) hat.triggerAttackRelease(0.05, time)
@@ -104,7 +105,7 @@ function getKit() {
     else if (pitch === 7) tom.triggerAttackRelease('G2', 0.25, time)
     else if (pitch === 9) crash.triggerAttackRelease(1, time)
   }
-  return kit
+  return (kits.sintetica = fn)
 }
 
 // --- Reproducción ---
@@ -136,11 +137,12 @@ function schedule(tracks: CellTrack[]) {
   for (const t of tracks) {
     const drums = t.instrument === 'drums'
     const sound = t.sound
+    const kit = t.kit
     for (const off of trackOffsets(t)) {
       for (const e of t.events) {
         occs.push({ cellId: t.id, ev: e, abs: off + e.start })
         tr.schedule((time) => {
-          if (drums) e.pitches.forEach((p) => getKit()(p, time))
+          if (drums) e.pitches.forEach((p) => getKit(kit)(p, time))
           else getSynth(sound).triggerAttackRelease(e.pitches.map(midiToName), secs(e.duration), time)
         }, ticks(off + e.start))
       }
@@ -174,7 +176,7 @@ export async function play(tracks: CellTrack[], bpm: number, h: PlayHandlers, lo
   await Tone.start()
   stop()
   if (tracks.length === 0 || projectBeats(tracks) <= 0) { h.onEnd(); return }
-  getKit()
+  for (const t of tracks) if (t.instrument === 'drums') getKit(t.kit)
   for (const t of tracks) if (t.instrument === 'synth') getSynth(t.sound)
   const tr = transport()
   tr.bpm.value = bpm
@@ -231,9 +233,9 @@ export function noteOff(midi: number, sound: Sound = 'piano') {
 }
 
 /** Toca un sonido de batería al instante (pads interactivos). */
-export async function drumHit(pitch: number) {
+export async function drumHit(pitch: number, kit: Kit = 'sintetica') {
   await Tone.start()
-  getKit()(pitch, Tone.now())
+  getKit(kit)(pitch, Tone.now())
   recOn(pitch)
   recOff(pitch)
 }
@@ -303,3 +305,27 @@ export function stopRecording(): RecNote[] {
   stop()
   return r.notes.sort((a, b) => a.start - b.start)
 }
+
+// --- Baterías con muestras reales (public/samples/<kit>/) ---
+const KIT_FILES: Record<number, string> = { 0: 'bombo', 2: 'caja', 4: 'hihat', 5: 'hihat_ab', 7: 'tom', 9: 'crash' }
+const KIT_PRESENT: Partial<Record<Kit, number[]>> = { kit_rustico: [0, 2, 4, 5, 7, 9], kit_vivo: [0, 2, 4, 5, 7, 9], kit_potente: [0, 2, 4, 5, 9] } // el potente no trae tom
+
+function sampleKit(kit: Kit): DrumFn {
+  const synth = synthKit()
+  const base = `${import.meta.env.BASE_URL}samples/${kit}/`
+  const players = new Map<number, Tone.Player>()
+  for (const p of KIT_PRESENT[kit] ?? []) players.set(p, new Tone.Player(`${base}${KIT_FILES[p]}.mp3`).toDestination())
+  return (pitch, time) => {
+    const pl = players.get(pitch)
+    if (!pl || !pl.loaded) { synth(pitch, time); return } // sin muestra (o aún cargando): suena el kit sintetizado
+    if (pitch === 4) players.get(5)?.stop(time) // el hi-hat cerrado corta al abierto
+    pl.start(time)
+  }
+}
+
+/** Kit de batería listo para tocar (se crea una vez; las muestras se cargan en segundo plano). */
+function getKit(kit: Kit = 'sintetica'): DrumFn {
+  return kits[kit] ?? (kits[kit] = kit === 'sintetica' ? synthKit() : sampleKit(kit))
+}
+
+export function preloadKit(kit: Kit) { getKit(kit) }
