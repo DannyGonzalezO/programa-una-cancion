@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { runCode, runVisualizer } from './engine/runner'
-import { play, setBpm, setLoop, stop, update } from './engine/sequencer'
+import { play, setBpm, setLoop, startRecording, stop, stopRecording, update } from './engine/sequencer'
+import { transcribe, type Transcription } from './engine/transcribe'
 import { localBeat, type CellTrack } from './engine/timeline'
 import type { NoteEvent } from './engine/types'
 import { useSettings } from './settings'
@@ -10,6 +11,7 @@ import { GROUPS, GROUP_COLOR, GROUP_LABEL, instrumentOf, type Cell, type Group, 
 import { ArrangementView } from './ui/ArrangementView'
 import { CellView, type CellResult } from './ui/CellView'
 import type { VizState } from './ui/LabView'
+import type { RecState } from './ui/RecordingPanel'
 import { SettingsDialog } from './ui/SettingsDialog'
 import { DrumPads } from './ui/DrumPads'
 import { Piano } from './ui/Piano'
@@ -47,6 +49,9 @@ export default function App() {
   const { settings, update: updateSettings } = useSettings()
   const [showSettings, setShowSettings] = useState(false)
   const [vizResults, setVizResults] = useState<Record<string, VizState>>({})
+  const [recCell, setRecCell] = useState<{ id: string; state: Exclude<RecState, null> } | null>(null)
+  const [takes, setTakes] = useState<Record<string, Transcription>>({})
+  const [backing, setBacking] = useState(true)
   const lastViz = useRef<Record<string, string>>({})
   const offline = useOffline()
   const modeRef = useRef<Mode | null>(null)
@@ -116,6 +121,7 @@ export default function App() {
   const finish = () => { modeRef.current = null; stop(); setBeat(null); setActive({}); setMode(null) }
 
   const start = async (m: Mode) => {
+    if (recCell) { setRecCell(null); stopRecording() }
     if (modeRef.current === m) { finish(); return }
     // si alguna celda aún no se ha ejecutado, se ejecuta antes de sonar
     for (const c of projectRef.current.cells) {
@@ -128,6 +134,28 @@ export default function App() {
     await play(tracks, projectRef.current.bpm, { onBeat: setBeat, onActive: setActive, onEnd: finish }, loop)
   }
 
+  const recordCell = async (c: Cell) => {
+    finish()
+    for (const o of projectRef.current.cells) if (!resultsRef.current[o.id]) { lastCode.current[o.id] = o.code; await runCell(o) }
+    const others = backing ? tracksFor('all', projectRef.current, resultsRef.current).filter((t) => t.id !== c.id) : []
+    setTakes((t) => { const { [c.id]: _, ...rest } = t; return rest })
+    setRecCell({ id: c.id, state: { phase: 'count', count: 1 } })
+    await startRecording(projectRef.current.bpm, others, {
+      onCountIn: (n) => setRecCell({ id: c.id, state: { phase: 'count', count: n } }),
+      onStart: () => setRecCell({ id: c.id, state: { phase: 'rec' } }),
+    })
+  }
+  const stopRec = (c: Cell) => {
+    const notes = stopRecording()
+    setRecCell(null)
+    setTakes((t) => ({ ...t, [c.id]: transcribe(notes, projectRef.current.bpm, instrumentOf(c.group)) }))
+  }
+  const appendTake = (c: Cell) => {
+    const t = takes[c.id]
+    if (!t) return
+    setProject((p) => ({ ...p, cells: p.cells.map((x) => (x.id === c.id ? { ...x, code: x.code.replace(/\s+$/, '') + (x.code.trim() ? '\n\n' : '') + t.lines.join('\n') + '\n' } : x)) }))
+    setTakes((o) => { const { [c.id]: _, ...rest } = o; return rest })
+  }
   const toggleLoop = () => { setLoopState(!loop); setLoop(!loop) }
   const patchCell = (id: string, patch: Partial<Cell>) =>
     setProject((p) => ({ ...p, cells: p.cells.map((c) => (c.id === id ? { ...c, ...patch } : c)) }))
@@ -196,6 +224,11 @@ export default function App() {
             showVars={settings.showVars} playing={mode === c.id}
             viz={vizResults[c.id]} unlocked={settings.unlocked} keyboard={c.id === labOwner}
             onChange={(patch) => patchCell(c.id, patch)} onPlay={() => void start(c.id)} onDelete={() => deleteCell(c)}
+            recording={{
+              rec: recCell?.id === c.id ? recCell.state : null, busy: recCell !== null, backing, take: takes[c.id] ?? null,
+              onBacking: setBacking, onRecord: () => void recordCell(c), onStop: () => stopRec(c), onAppend: () => appendTake(c),
+              onDiscard: () => setTakes((o) => { const { [c.id]: _, ...rest } = o; return rest }),
+            }}
           />
         ))}
       </div>

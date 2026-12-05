@@ -7,6 +7,8 @@ import { DrumPads } from './DrumPads'
 import { Piano } from './Piano'
 import { PianoRoll } from './PianoRoll'
 import type { CellResult } from './CellView'
+import { RecordingPanel, type RecState } from './RecordingPanel'
+import type { Transcription } from '../engine/transcribe'
 
 export interface VizState {
   marks: VizMark[]
@@ -24,9 +26,20 @@ interface Props {
   keyboard: boolean
   color: string
   onViz: (script: string) => void
+  recording: {
+    rec: RecState
+    busy: boolean
+    backing: boolean
+    take: Transcription | null
+    onBacking: (on: boolean) => void
+    onRecord: () => void
+    onStop: () => void
+    onAppend: () => void
+    onDiscard: () => void
+  }
 }
 
-export function LabView({ cell, result, viz, beat, active, showVars, unlocked, keyboard, color, onViz }: Props) {
+export function LabView({ cell, result, viz, beat, active, showVars, unlocked, keyboard, color, onViz, recording }: Props) {
   const drum = instrumentOf(cell.group) === 'drums'
   const [dev, setDev] = useState(false) // false = Visualizador, true = Desarrollo de Visualizador
   const [apoyo, setApoyo] = useState(false)
@@ -67,6 +80,7 @@ export function LabView({ cell, result, viz, beat, active, showVars, unlocked, k
         </div>
         {drum ? <DrumPads playing={pitches} colorOf={colorOf} keyboard={keyboard} /> : <Piano playing={pitches} colorOf={colorOf} keyboard={keyboard} />}
         <div role="status">{note}</div>
+        <RecordingPanel drum={drum} {...recording} />
         {apoyoOn && <ApoyoPanel root={root} mode={mode} onRoot={setRoot} onMode={setMode} />}
         <PianoRoll events={result?.events ?? []} totalBeats={result?.totalBeats ?? 4} beat={beat} active={active} showVars={showVars} octUp={cell.octUp} octDown={cell.octDown} drum={drum} color={color} colorOf={colorOf} />
         <div className="muted">Las teclas del piano roll llevan las mismas marcas de color que el instrumento.</div>

@@ -1,6 +1,7 @@
 import * as Tone from 'tone'
 import { projectBeats, trackOffsets, type CellTrack } from './timeline'
 import type { NoteEvent } from './types'
+import type { RecNote } from './transcribe'
 
 const midiToName = (m: number) => Tone.Frequency(m, 'midi').toNote()
 const transport = () => Tone.getTransport()
@@ -151,14 +152,85 @@ export function stop() {
 export async function noteOn(midi: number) {
   await Tone.start()
   getSynth().triggerAttack(midiToName(midi))
+  recOn(midi)
 }
 
 export function noteOff(midi: number) {
   synth?.triggerRelease(midiToName(midi))
+  recOff(midi)
 }
 
 /** Toca un sonido de batería al instante (pads interactivos). */
 export async function drumHit(pitch: number) {
   await Tone.start()
   getKit()(pitch, Tone.now())
+  recOn(pitch)
+  recOff(pitch)
+}
+
+// --- Grabación ---
+export const COUNT_IN_BEATS = 4
+
+export interface RecHandlers {
+  onCountIn: (beat: number) => void // 1..4 durante la cuenta previa
+  onStart: () => void // empieza a grabar
+}
+
+interface RecState { t0: number; bpm: number; open: Map<number, number>; notes: RecNote[]; started: boolean; timers: number[] }
+let rec: RecState | null = null
+let clickSynth: Tone.MembraneSynth | null = null
+
+export const isRecording = () => rec !== null
+
+const recBeat = () => (Tone.now() - rec!.t0) * (rec!.bpm / 60)
+
+function recOn(pitch: number) {
+  if (!rec || Tone.now() < rec.t0 || rec.open.has(pitch)) return
+  rec.open.set(pitch, recBeat())
+}
+
+function recOff(pitch: number) {
+  if (!rec) return
+  const start = rec.open.get(pitch)
+  if (start === undefined) return
+  rec.open.delete(pitch)
+  rec.notes.push({ pitch, start, end: Math.max(recBeat(), start) })
+}
+
+/** Cuenta previa de 4 tiempos con metrónomo; luego graba lo que se toque. `backing` suena en loop de fondo. */
+export async function startRecording(bpm: number, backing: CellTrack[], h: RecHandlers) {
+  await Tone.start()
+  stop()
+  stopRecording()
+  getSynth()
+  getKit()
+  clickSynth ??= new Tone.MembraneSynth({ envelope: { attack: 0.001, decay: 0.05, sustain: 0, release: 0.01 }, octaves: 1 }).toDestination()
+  const tr = transport()
+  tr.bpm.value = bpm
+  const beatSecs = 60 / bpm
+  const t0 = Tone.now() + 0.1 + COUNT_IN_BEATS * beatSecs
+  rec = { t0, bpm, open: new Map(), notes: [], started: false, timers: [] }
+  for (let i = 0; i < COUNT_IN_BEATS; i++) {
+    const at = t0 - (COUNT_IN_BEATS - i) * beatSecs
+    clickSynth.triggerAttackRelease(i === 0 ? 'G5' : 'C5', 0.03, at)
+    rec.timers.push(window.setTimeout(() => h.onCountIn(i + 1), Math.max(0, (at - Tone.now()) * 1000)))
+  }
+  rec.timers.push(window.setTimeout(() => { if (rec) rec.started = true; h.onStart() }, Math.max(0, (t0 - Tone.now()) * 1000)))
+  if (backing.length && projectBeats(backing) > 0) {
+    onEndCb = () => {}
+    tr.loop = true
+    schedule(backing)
+    tr.start(t0)
+  }
+}
+
+/** Termina la grabación y devuelve las notas tocadas (las teclas aún apretadas se cierran ahora). */
+export function stopRecording(): RecNote[] {
+  if (!rec) return []
+  const r = rec
+  if (r.started) for (const p of [...r.open.keys()]) recOff(p)
+  r.timers.forEach(clearTimeout)
+  rec = null
+  stop()
+  return r.notes.sort((a, b) => a.start - b.start)
 }

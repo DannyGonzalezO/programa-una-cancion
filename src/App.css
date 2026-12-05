@@ -119,3 +119,9 @@
 .dialog-body{display:flex;flex-direction:column;gap:12px;padding:12px}
 .code-input{padding:5px 8px;font-family:Consolas,'Courier New',monospace}
 .push{margin-left:auto}
+
+/* Grabación */
+.rec { border: 2px solid var(--ink, #353445); padding: 8px; margin: 8px 0; background: rgba(255, 182, 0, 0.12); }
+.rec-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.rec-code { margin: 8px 0; padding: 8px; background: #282733; color: #dcdee2; overflow: auto; max-height: 180px; }
+.rec-actions { display: flex; gap: 8px; }

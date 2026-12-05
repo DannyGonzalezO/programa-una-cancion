@@ -3,6 +3,7 @@ import type { NoteEvent, RunError } from '../engine/types'
 import { GROUP_COLOR, GROUP_LABEL, INSTRUMENT_LABEL, instrumentOf, type Cell } from '../project/types'
 import { CodeEditor } from './CodeEditor'
 import { LabView, type VizState } from './LabView'
+import type { ComponentProps } from 'react'
 import { PianoRoll } from './PianoRoll'
 
 export interface CellResult {
@@ -21,12 +22,13 @@ interface Props {
   viz: VizState | undefined
   unlocked: boolean
   keyboard: boolean
+  recording: ComponentProps<typeof LabView>['recording']
   onChange: (patch: Partial<Cell>) => void
   onPlay: () => void
   onDelete: () => void
 }
 
-export function CellView({ cell, result, beat, active, showVars, playing, viz, unlocked, keyboard, onChange, onPlay, onDelete }: Props) {
+export function CellView({ cell, result, beat, active, showVars, playing, viz, unlocked, keyboard, recording, onChange, onPlay, onDelete }: Props) {
   const color = GROUP_COLOR[cell.group]
   const drum = instrumentOf(cell.group) === 'drums'
   const activeLines = useMemo(() => new Set(active.map((e) => e.line)), [active])
@@ -54,7 +56,7 @@ export function CellView({ cell, result, beat, active, showVars, playing, viz, u
         )}
       </div>
       {cell.view === 'lab' ? (
-        <LabView cell={cell} result={result} viz={viz} beat={beat} active={active} showVars={showVars} unlocked={unlocked} keyboard={keyboard} color={color} onViz={(script) => onChange({ viz: script })} />
+        <LabView cell={cell} result={result} viz={viz} beat={beat} active={active} showVars={showVars} unlocked={unlocked} keyboard={keyboard} color={color} onViz={(script) => onChange({ viz: script })} recording={recording} />
       ) : (
       <div className="cols">
         <CodeEditor code={cell.code} onChange={(code) => onChange({ code })} activeLines={activeLines} errorLine={result?.error?.line ?? null} label={`Código de ${cell.title}`} />
