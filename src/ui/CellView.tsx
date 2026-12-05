@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import type { NoteEvent, RunError } from '../engine/types'
-import { GROUP_COLOR, GROUP_LABEL, INSTRUMENT_LABEL, SOUNDS, SOUND_LABEL, instrumentOf, type Board, type Cell, type Sound } from '../project/types'
+import { GROUP_COLOR, GROUP_LABEL, INSTRUMENT_LABEL, SOUNDS, boardPatch, SOUND_LABEL, instrumentOf, type Board, type Cell, type Sound } from '../project/types'
 import { CodeEditor } from './CodeEditor'
 import { LabView, type VizState } from './LabView'
 import type { ComponentProps } from 'react'
@@ -24,18 +24,19 @@ interface Props {
   keyboard: boolean
   recording: ComponentProps<typeof LabView>['recording']
   onChange: (patch: Partial<Cell>) => void
+  onFocus: () => void // el usuario trabaja en esta celda (el instrumento de abajo la sigue)
   onPlay: () => void
   onDelete: () => void
 }
 
-export function CellView({ cell, result, beat, active, showVars, playing, viz, unlocked, keyboard, recording, onChange, onPlay, onDelete }: Props) {
+export function CellView({ cell, result, beat, active, showVars, playing, viz, unlocked, keyboard, recording, onChange, onFocus, onPlay, onDelete }: Props) {
   const color = GROUP_COLOR[cell.group]
   const drum = instrumentOf(cell.group) === 'drums'
   const activeLines = useMemo(() => new Set(active.map((e) => e.line)), [active])
   const step = (key: 'octUp' | 'octDown', d: number) => onChange({ [key]: Math.max(0, Math.min(2, cell[key] + d)) })
 
   return (
-    <section className="win cell" aria-label={`Celda ${cell.title}`}>
+    <section className="win cell" aria-label={`Celda ${cell.title}`} onFocusCapture={onFocus} onPointerDownCapture={onFocus}>
       <div className="ttl cell-ttl">
         <span className="swatch" style={{ background: color }} />
         <input className="sk title-input" type="text" aria-label="Título de la celda" value={cell.title} onChange={(e) => onChange({ title: e.target.value })} />
@@ -57,7 +58,7 @@ export function CellView({ cell, result, beat, active, showVars, playing, viz, u
         )}
       </div>
       {cell.view === 'lab' ? (
-        <LabView cell={cell} result={result} viz={viz} beat={beat} active={active} showVars={showVars} unlocked={unlocked} keyboard={keyboard} color={color} onViz={(script) => onChange({ viz: script })} onBoard={(board: Board) => onChange({ board, ...(board === 'guitarra' ? { sound: 'guitarra' as Sound } : board === 'bajo' ? { sound: 'bajo' as Sound } : {}) })} recording={recording} />
+        <LabView cell={cell} result={result} viz={viz} beat={beat} active={active} showVars={showVars} unlocked={unlocked} keyboard={keyboard} color={color} onViz={(script) => onChange({ viz: script })} onBoard={(board: Board) => onChange(boardPatch(board))} recording={recording} />
       ) : (
       <div className="cols">
         <CodeEditor code={cell.code} onChange={(code) => onChange({ code })} activeLines={activeLines} errorLine={result?.error?.line ?? null} label={`Código de ${cell.title}`} />

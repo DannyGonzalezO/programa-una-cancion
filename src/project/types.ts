@@ -1,7 +1,7 @@
 export type Group = 'melodia' | 'armonia' | 'ritmo'
 export type Instrument = 'synth' | 'drums'
 /** Timbre de las celdas melódicas (la batería tiene su propio kit). */
-export type Sound = 'piano' | 'synth' | 'bajosynth' | 'bajo' | 'guitarra'
+export type Sound = 'piano' | 'synth' | 'bajosynth' | 'bajo' | 'guitarra' | 'guitarraelec'
 /** Cómo se muestra y se toca el instrumento en el Laboratorio. */
 export type Board = 'teclado' | 'guitarra' | 'bajo'
 
@@ -44,10 +44,14 @@ export const MARK_FILL: Record<string, { light: string; dark: string }> = {
   verde: { light: '#00B76C', dark: '#00804C' },
 }
 
-export const SOUNDS: Sound[] = ['piano', 'synth', 'bajosynth', 'bajo', 'guitarra']
-export const SOUND_LABEL: Record<Sound, string> = { piano: 'Piano', synth: 'Synth', bajosynth: 'Bajo synth', bajo: 'Bajo', guitarra: 'Guitarra' }
+export const SOUNDS: Sound[] = ['piano', 'synth', 'bajosynth', 'bajo', 'guitarra', 'guitarraelec']
+export const SOUND_LABEL: Record<Sound, string> = { piano: 'Piano', synth: 'Synth', bajosynth: 'Bajo synth', bajo: 'Bajo eléctrico', guitarra: 'Guitarra acústica', guitarraelec: 'Guitarra eléctrica' }
 export const BOARDS: Board[] = ['teclado', 'guitarra', 'bajo']
 export const BOARD_LABEL: Record<Board, string> = { teclado: 'Teclado', guitarra: 'Guitarra', bajo: 'Bajo' }
 /** Afinación de cada mástil, de la cuerda más grave a la más aguda (notas MIDI). */
 export const TUNING: Record<'guitarra' | 'bajo', number[]> = { guitarra: [40, 45, 50, 55, 59, 64], bajo: [28, 33, 38, 43] }
 export const FRETS = 12
+
+/** Al elegir un instrumento visible, el sonido pasa al que le corresponde (se puede cambiar después). */
+export const boardPatch = (board: Board): Partial<Pick<Cell, 'board' | 'sound'>> =>
+  board === 'guitarra' ? { board, sound: 'guitarra' } : board === 'bajo' ? { board, sound: 'bajo' } : { board }

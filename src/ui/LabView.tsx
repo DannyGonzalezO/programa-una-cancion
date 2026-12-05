@@ -84,7 +84,7 @@ export function LabView({ cell, result, viz, beat, active, showVars, unlocked, k
             <button className={`btn ${dev ? 'ong' : ''}`} aria-pressed={dev} onClick={() => setDev(true)}>Desarrollo de Visualizador</button>
           </span>
         </div>
-        {drum ? <DrumPads playing={pitches} colorOf={colorOf} keyboard={keyboard} /> : cell.board === 'teclado' ? <Piano playing={pitches} colorOf={colorOf} sound={cell.sound} keyboard={keyboard} /> : <Fretboard kind={cell.board} sound={cell.sound} playing={pitches} colorOf={colorOf} />}
+        {drum ? <DrumPads playing={pitches} colorOf={colorOf} keyboard={keyboard} /> : cell.board === 'teclado' ? <Piano playing={pitches} colorOf={colorOf} sound={cell.sound} keyboard={keyboard} /> : <Fretboard kind={cell.board} sound={cell.sound} playing={pitches} colorOf={colorOf} keyboard={keyboard} />}
         <div role="status">{note}</div>
         <RecordingPanel drum={drum} {...recording} />
         {apoyoOn && <ApoyoPanel root={root} mode={mode} onRoot={setRoot} onMode={setMode} />}

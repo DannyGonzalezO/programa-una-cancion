@@ -1,0 +1,5 @@
+Muestras de instrumentos (tomadas del repositorio tonejs-instruments, licencia MIT, de Nicholaus P. Brosowsky,
+que recopila muestras de fuentes libres):
+- bajo (bajo eléctrico) y guitarraelec (guitarra eléctrica): Karoryfer Samples, https://www.karoryfer.com/karoryfer-samples
+- guitarra (guitarra acústica): University of Iowa Electronic Music Studios, http://theremin.music.uiowa.edu/ (uso libre, sin restricciones)
+Se recortó la cantidad de notas para reducir el peso de la descarga; el resto se obtiene por transposición.

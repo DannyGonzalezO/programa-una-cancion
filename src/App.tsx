@@ -1,19 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 import { runCode, runVisualizer } from './engine/runner'
-import { play, setBpm, setLoop, startRecording, stop, stopRecording, update } from './engine/sequencer'
+import { play, preloadSound, setBpm, setLoop, startRecording, stop, stopRecording, update } from './engine/sequencer'
 import { transcribe, type Transcription } from './engine/transcribe'
 import { localBeat, type CellTrack } from './engine/timeline'
 import type { NoteEvent } from './engine/types'
 import { useSettings } from './settings'
 import { useOffline, type OfflineState } from './offline'
 import { loadProject, newCell, saveProject } from './project/store'
-import { GROUPS, GROUP_COLOR, GROUP_LABEL, instrumentOf, type Cell, type Group, type Project } from './project/types'
+import { BOARDS, BOARD_LABEL, GROUPS, GROUP_COLOR, GROUP_LABEL, SOUND_LABEL, boardPatch, instrumentOf, type Cell, type Group, type Project } from './project/types'
 import { ArrangementView } from './ui/ArrangementView'
 import { CellView, type CellResult } from './ui/CellView'
 import type { VizState } from './ui/LabView'
 import type { RecState } from './ui/RecordingPanel'
 import { SettingsDialog } from './ui/SettingsDialog'
 import { DrumPads } from './ui/DrumPads'
+import { Fretboard } from './ui/Fretboard'
 import { Piano } from './ui/Piano'
 import './App.css'
 
@@ -51,6 +52,7 @@ export default function App() {
   const [vizResults, setVizResults] = useState<Record<string, VizState>>({})
   const [recCell, setRecCell] = useState<{ id: string; state: Exclude<RecState, null> } | null>(null)
   const [takes, setTakes] = useState<Record<string, Transcription>>({})
+  const [focusId, setFocusId] = useState<string | null>(null) // última celda en que trabajó el usuario
   const [backing, setBacking] = useState(true)
   const lastViz = useRef<Record<string, string>>({})
   const offline = useOffline()
@@ -112,6 +114,9 @@ export default function App() {
     if (modeRef.current) update(tracksFor(modeRef.current, project, results))
   }, [results, project.cells])
 
+  // descarga con tiempo las muestras de los sonidos que usan las celdas
+  const soundsKey = project.cells.map((c) => c.sound).join()
+  useEffect(() => { project.cells.forEach((c) => preloadSound(c.sound)) }, [soundsKey])
   useEffect(() => { setBpm(project.bpm) }, [project.bpm])
   useEffect(() => {
     const t = setTimeout(() => saveProject(project), 300)
@@ -181,6 +186,8 @@ export default function App() {
   const countOf = (g: Group) => project.cells.filter((c) => c.group === g).length
   const groupCells = project.cells.filter((c) => c.group === group)
   // Solo un instrumento responde al teclado del computador: el primer Laboratorio visible o, si no hay, el de abajo.
+  // celda cuyo sonido e instrumento usa el instrumento de abajo: la última en que se trabajó (o la primera del grupo)
+  const current = groupCells.find((c) => c.id === focusId) ?? groupCells[0]
   const labOwner = groupCells.find((c) => c.view === 'lab')?.id ?? null
 
   return (
@@ -223,7 +230,7 @@ export default function App() {
             key={c.id} cell={c} result={results[c.id]} beat={localOf(c.id)} active={active[c.id] ?? []}
             showVars={settings.showVars} playing={mode === c.id}
             viz={vizResults[c.id]} unlocked={settings.unlocked} keyboard={c.id === labOwner}
-            onChange={(patch) => patchCell(c.id, patch)} onPlay={() => void start(c.id)} onDelete={() => deleteCell(c)}
+            onChange={(patch) => patchCell(c.id, patch)} onPlay={() => void start(c.id)} onDelete={() => deleteCell(c)} onFocus={() => setFocusId(c.id)}
             recording={{
               rec: recCell?.id === c.id ? recCell.state : null, busy: recCell !== null, backing, take: takes[c.id] ?? null,
               onBacking: setBacking, onRecord: () => void recordCell(c), onStop: () => stopRec(c), onAppend: () => appendTake(c),
@@ -235,7 +242,7 @@ export default function App() {
         </>
       )}
 
-      {view === 'celdas' && labOwner === null && <div className="piano-wrap">
+      {view === 'celdas' && labOwner === null && (group === 'ritmo' || current) && <div className="piano-wrap">
         {group === 'ritmo' ? (
           <>
             <div className="piano-title">Batería — haz clic o usa el teclado del computador (número = sonido para playNote, letra = tecla)</div>
@@ -243,8 +250,15 @@ export default function App() {
           </>
         ) : (
           <>
-            <div className="piano-title">Piano — haz clic o usa el teclado del computador (número = nota, letra = tecla)</div>
-            <Piano playing={soundingPitches} />
+            <div className="piano-title">
+              {BOARD_LABEL[current!.board]} · {SOUND_LABEL[current!.sound]} (celda «{current!.title}») — haz clic o usa el teclado del computador (número = nota, letra = tecla)
+            </div>
+            <span className="seg" role="group" aria-label="Instrumento de abajo">
+              {BOARDS.map((b) => <button key={b} className={`btn ${current!.board === b ? 'on' : ''}`} aria-pressed={current!.board === b} onClick={() => patchCell(current!.id, boardPatch(b))}>{BOARD_LABEL[b]}</button>)}
+            </span>
+            {current!.board === 'teclado'
+              ? <Piano playing={soundingPitches} sound={current!.sound} />
+              : <Fretboard kind={current!.board} sound={current!.sound} playing={soundingPitches} />}
           </>
         )}
       </div>}
