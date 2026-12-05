@@ -3,6 +3,7 @@
 Programa utilizado para el curso "Programa una canción". Plataforma web tipo TunePad para aprender programación haciendo música. Python corre en el navegador (Pyodide), sin servidor.
 
 ## Estado: fase 4 completa (Grabación) + instrumentos
+- Menú de inicio: cinco clases (por ahora muestran «Trabajo en proceso») y **Modo Libre**, que abre el taller completo; el botón «← Menú» vuelve al inicio y guarda el proyecto.
 - Python → eventos de nota (`playNote`, `rest`) con línea de origen y nombre de variable.
 - Secuenciador (Tone.js) con línea activa resaltada.
 - Multicelda: pestañas Melodía / Armonía / Ritmo, celdas con título editable, reproducir una celda o todo en paralelo, loop y tempo. La batería tiene 12 sonidos (bombo 0, caja 2, aro 3, hi-hat 4, hi-hat abierto 5, tom medio 7, tom agudo 8, crash 9, ride 10, tom grave 11, splash 12, china 13) y 4 kits a elegir por celda: el sintetizado y tres con muestras reales (rock, abierta y potente; CC0, Karoryfer). El proyecto se guarda en el navegador (localStorage).

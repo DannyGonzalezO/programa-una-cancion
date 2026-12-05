@@ -12,6 +12,7 @@ import { ArrangementView } from './ui/ArrangementView'
 import { CellView, type CellResult } from './ui/CellView'
 import type { VizState } from './ui/LabView'
 import type { RecState } from './ui/RecordingPanel'
+import { ClaseEnProceso, StartMenu } from './ui/StartMenu'
 import { SettingsDialog } from './ui/SettingsDialog'
 import { DrumPads } from './ui/DrumPads'
 import { Fretboard } from './ui/Fretboard'
@@ -38,7 +39,7 @@ function OfflineChip({ state, retry }: { state: OfflineState; retry: () => void 
 
 type Mode = 'all' | string // 'all' = todo el proyecto; otro valor = id de una celda en solitario
 
-export default function App() {
+function Workspace({ onMenu }: { onMenu: () => void }) {
   const [project, setProject] = useState<Project>(loadProject)
   const [results, setResults] = useState<Record<string, CellResult>>({})
   const [view, setView] = useState<'celdas' | 'arreglo'>('celdas')
@@ -119,6 +120,8 @@ export default function App() {
   useEffect(() => { project.cells.forEach((c) => preloadSound(c.sound)) }, [soundsKey])
   const kitsKey = project.cells.map((c) => c.kit).join()
   useEffect(() => { project.cells.forEach((c) => c.group === 'ritmo' && preloadKit(c.kit)) }, [kitsKey])
+  // al volver al menú: se detiene el sonido y se guarda el proyecto
+  useEffect(() => () => { stop(); stopRecording(); saveProject(projectRef.current) }, [])
   useEffect(() => { setBpm(project.bpm) }, [project.bpm])
   useEffect(() => {
     const t = setTimeout(() => saveProject(project), 300)
@@ -196,6 +199,7 @@ export default function App() {
     <div className="win app">
       <div className="ttl">Programa una canción — prototipo</div>
       <div className="toolbar">
+        <button className="btn" onClick={onMenu}>← Menú</button>
         <button className={`btn ${mode === 'all' ? 'on' : ''}`} onClick={() => void start('all')}>{mode === 'all' ? 'Detener todo' : 'Reproducir todo'}</button>
         <button className="btn" onClick={finish}>Detener</button>
         <button className={`btn ${loop ? 'on' : ''}`} aria-pressed={loop} onClick={toggleLoop}>Loop</button>
@@ -269,4 +273,14 @@ export default function App() {
     {showSettings && <SettingsDialog settings={settings} onChange={updateSettings} onClose={() => setShowSettings(false)} />}
     </div>
   )
+}
+
+type Pantalla = { kind: 'menu' } | { kind: 'libre' } | { kind: 'clase'; n: number }
+
+export default function App() {
+  const [pantalla, setPantalla] = useState<Pantalla>({ kind: 'menu' })
+  const menu = () => setPantalla({ kind: 'menu' })
+  if (pantalla.kind === 'libre') return <Workspace onMenu={menu} />
+  if (pantalla.kind === 'clase') return <ClaseEnProceso n={pantalla.n} onBack={menu} />
+  return <StartMenu onClase={(n) => setPantalla({ kind: 'clase', n })} onLibre={() => setPantalla({ kind: 'libre' })} />
 }
