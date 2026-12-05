@@ -198,5 +198,32 @@ export const SAMPLES: Record<string, Record<string, string>> = {
   "Gb5": "Gb5.mp3",
   "A5": "A5.mp3",
   "C6": "C6.mp3"
+ },
+ "pianoclasico": {
+  "C1": "C1.mp3",
+  "Eb1": "Eb1.mp3",
+  "Gb1": "Gb1.mp3",
+  "A1": "A1.mp3",
+  "C2": "C2.mp3",
+  "Eb2": "Eb2.mp3",
+  "Gb2": "Gb2.mp3",
+  "A2": "A2.mp3",
+  "C3": "C3.mp3",
+  "Eb3": "Eb3.mp3",
+  "Gb3": "Gb3.mp3",
+  "A3": "A3.mp3",
+  "C4": "C4.mp3",
+  "Eb4": "Eb4.mp3",
+  "Gb4": "Gb4.mp3",
+  "A4": "A4.mp3",
+  "C5": "C5.mp3",
+  "Eb5": "Eb5.mp3",
+  "Gb5": "Gb5.mp3",
+  "A5": "A5.mp3",
+  "C6": "C6.mp3",
+  "Eb6": "Eb6.mp3",
+  "Gb6": "Gb6.mp3",
+  "A6": "A6.mp3",
+  "C7": "C7.mp3"
  }
 }

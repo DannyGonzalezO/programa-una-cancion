@@ -66,7 +66,9 @@ function getSynth(sound: Sound = 'piano'): Voice {
     default:
       if (sound in SAMPLES) {
         const bass = sound.startsWith('bajo')
-        const fm = bass
+        const fm = sound === 'pianoclasico'
+          ? new Tone.PolySynth(Tone.Synth, { oscillator: { type: 'triangle8' }, envelope: { attack: 0.005, decay: 0.3, sustain: 0.25, release: 0.8 } }).toDestination()
+          : bass
           ? filtered(Tone.FMSynth, { harmonicity: 1, modulationIndex: 1.5, envelope: { attack: 0.005, decay: 0.5, sustain: 0.35, release: 0.25 }, modulation: { type: 'sine' }, modulationEnvelope: { attack: 0.005, decay: 0.3, sustain: 0.1, release: 0.2 } }, 1400, -4)
           : filtered(Tone.FMSynth, { harmonicity: 2.01, modulationIndex: 6, envelope: { attack: 0.002, decay: 0.9, sustain: 0.05, release: 0.5 }, modulationEnvelope: { attack: 0.002, decay: 0.25, sustain: 0, release: 0.3 } }, 3800, -10)
         ps = sampled(sound, fm, SAMPLE_VOLUME[sound] ?? 0)

@@ -2,7 +2,7 @@ Muestras de instrumentos incluidas en esta aplicación:
 
 - bajo (bajo eléctrico) y guitarraelec (guitarra eléctrica): Karoryfer Samples, https://www.karoryfer.com/karoryfer-samples
   (recopiladas en el repositorio tonejs-instruments de Nicholaus P. Brosowsky, licencia MIT).
-- guitarra (acero), guitarranylon, guitarramuted, guitarraover, guitarradist, bajopua, bajoslap y bajosynth2:
+- pianoclasico (piano de cola), guitarra (acero), guitarranylon, guitarramuted, guitarraover, guitarradist, bajopua, bajoslap y bajosynth2:
   Fluid R3 GM soundfont (Frank Wen), licencia Creative Commons Atribución 3.0,
   https://creativecommons.org/licenses/by/3.0/us/ — convertidas a mp3 por midi-js-soundfonts (Benjamin Gleitzman),
   https://github.com/gleitz/midi-js-soundfonts
