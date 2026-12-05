@@ -177,13 +177,19 @@ export function stop() {
 }
 
 // --- Notas en vivo (piano interactivo) ---
+const heldNotes = new Set<string>() // teclas apretadas ahora (por sonido y nota)
+
 export async function noteOn(midi: number, sound: Sound = 'piano') {
-  await Tone.start()
-  getSynth(sound).triggerAttack(midiToName(midi))
+  const key = `${sound}:${midi}`
+  heldNotes.add(key)
   recOn(midi)
+  await Tone.start() // la primera vez tarda: la tecla puede soltarse antes de que termine
+  if (heldNotes.has(key)) getSynth(sound).triggerAttack(midiToName(midi))
+  else getSynth(sound).triggerAttackRelease(midiToName(midi), 0.2) // se soltó antes de sonar: toque corto
 }
 
 export function noteOff(midi: number, sound: Sound = 'piano') {
+  heldNotes.delete(`${sound}:${midi}`)
   synths[sound]?.triggerRelease(midiToName(midi))
   recOff(midi)
 }
