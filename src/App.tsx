@@ -66,7 +66,7 @@ export default function App() {
     p.cells
       .filter((c) => (m === 'all' || c.id === m) && (res[c.id]?.totalBeats ?? 0) > 0)
       .map((c) => ({
-        id: c.id, instrument: instrumentOf(c.group), events: res[c.id]!.events, totalBeats: res[c.id]!.totalBeats,
+        id: c.id, instrument: instrumentOf(c.group), sound: c.sound, events: res[c.id]!.events, totalBeats: res[c.id]!.totalBeats,
         startBar: m === 'all' ? c.startBar : 1, repeat: m === 'all' ? c.repeat : 1,
       }))
 

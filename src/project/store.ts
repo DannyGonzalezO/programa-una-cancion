@@ -44,7 +44,7 @@ export const newId = () => 'c' + Math.random().toString(36).slice(2, 8)
 export function newCell(group: Group, n: number, overrides: Partial<Cell> = {}): Cell {
   return {
     id: newId(), title: `${GROUP_LABEL[group]} ${n}`, group, code: TEMPLATES[group],
-    startBar: 1, repeat: 1, octUp: 0, octDown: 0, view: 'editor',
+    startBar: 1, repeat: 1, octUp: 0, octDown: 0, view: 'editor', sound: 'piano', board: 'teclado',
     viz: group === 'ritmo' ? VIZ_EMPTY.replace('escala_menor(69), "amarillo")\n#   resaltar(69, "rosa")', '0, "verde")') : VIZ_EMPTY, ...overrides,
   }
 }
@@ -96,7 +96,7 @@ for acorde in [Am, F, C, G]:
   }
 }
 
-const MISSING_FIELDS: Partial<Cell> = { view: 'editor', viz: '', octUp: 0, octDown: 0, startBar: 1, repeat: 1 }
+const MISSING_FIELDS: Partial<Cell> = { view: 'editor', viz: '', octUp: 0, octDown: 0, startBar: 1, repeat: 1, sound: 'piano', board: 'teclado' }
 
 export function loadProject(): Project {
   try {

@@ -2,12 +2,13 @@
 
 Programa utilizado para el curso "Programa una canción". Plataforma web tipo TunePad para aprender programación haciendo música. Python corre en el navegador (Pyodide), sin servidor.
 
-## Estado: fase 4 completa (Grabación)
+## Estado: fase 4 completa (Grabación) + instrumentos
 - Python → eventos de nota (`playNote`, `rest`) con línea de origen y nombre de variable.
 - Secuenciador (Tone.js) con línea activa resaltada.
 - Multicelda: pestañas Melodía / Armonía / Ritmo, celdas con título editable, reproducir una celda o todo en paralelo, loop y tempo. Los sonidos de batería se sintetizan (sin archivos). El proyecto se guarda en el navegador (localStorage).
 - Laboratorio (vista alternativa de cada celda): piano o pads con **visualizador programable** (`resaltar(nota, color)` con `"rosa"`, `"amarillo"`, `"verde"`; ayudas `escala_mayor/menor(raiz)` y `acorde_mayor/menor(raiz)`). Sin script, no se destaca nada. El piano roll del Laboratorio lleva las mismas marcas. En Configuración, el código de acceso desbloquea el visualizador de apoyo (escala, modos y círculo de quintas).
 - Grabación (en el Laboratorio): cuenta previa de 4 tiempos con metrónomo, graba lo que se toca en el piano o los pads (clic o teclado), opcionalmente acompañado por las otras celdas en loop. La toma se cuantiza a corcheas y se muestra como código `playNote` / `rest` (acordes en lista, sugerencia de `for` si hay repeticiones); **Agregar al final del código** la añade al final de la celda. Pruebas: `node --experimental-strip-types scripts/test-transcribe.mjs`.
+- Más instrumentos: cada celda de Melodía/Armonía tiene un **Sonido** (Piano, Synth, Bajo synth, Bajo, Guitarra, todos sintetizados) y en el Laboratorio se elige el instrumento visible: **Teclado**, **Guitarra** (6 cuerdas) o **Bajo** (4 cuerdas), con mástil de 12 trastes, número de nota en cada casilla, tocable con clic, con las marcas del visualizador, la nota que suena resaltada y compatible con la grabación.
 - Piano roll con cuadrícula de tiempos (compás / tiempo / medio tiempo), nombres de variables y octavas extra.
 
 ## Uso sin internet (PWA)

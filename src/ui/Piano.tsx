@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { noteOff, noteOn } from '../engine/sequencer'
-import { MARK_FILL } from '../project/types'
+import { MARK_FILL, type Sound } from '../project/types'
 
 const FIRST = 60 // Do central
 const LAST = 83
@@ -17,10 +17,11 @@ const CODE_OF = Object.fromEntries(Object.entries(KEYMAP).map(([code, n]) => [co
 interface Props {
   playing: number[] // notas que suenan en la reproducción (para resaltarlas)
   colorOf?: (pitch: number) => string | null // marca de color del visualizador
+  sound?: Sound // timbre con el que suena
   keyboard?: boolean // si responde al teclado del computador (solo un instrumento a la vez)
 }
 
-export function Piano({ playing, colorOf, keyboard = true }: Props) {
+export function Piano({ playing, colorOf, sound = 'piano', keyboard = true }: Props) {
   const [down, setDown] = useState<Set<number>>(new Set())
   const held = useRef<Set<number>>(new Set())
 
@@ -28,14 +29,14 @@ export function Piano({ playing, colorOf, keyboard = true }: Props) {
     if (held.current.has(n)) return
     held.current.add(n)
     setDown(new Set(held.current))
-    void noteOn(n)
-  }, [])
+    void noteOn(n, sound)
+  }, [sound])
   const release = useCallback((n: number) => {
     if (!held.current.has(n)) return
     held.current.delete(n)
     setDown(new Set(held.current))
-    noteOff(n)
-  }, [])
+    noteOff(n, sound)
+  }, [sound])
 
   useEffect(() => {
     if (!keyboard) return

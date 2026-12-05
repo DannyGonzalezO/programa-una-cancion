@@ -125,3 +125,16 @@
 .rec-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .rec-code { margin: 8px 0; padding: 8px; background: #282733; color: #dcdee2; overflow: auto; max-height: 180px; }
 .rec-actions { display: flex; gap: 8px; }
+
+/* Mástil (guitarra y bajo) */
+.fret{user-select:none;touch-action:none;border:1px solid #000;background:#282733;padding:4px;overflow-x:auto}
+.fret-head,.fret-row{display:grid;grid-template-columns:70px repeat(13,minmax(38px,1fr));gap:2px;align-items:center}
+.fret-row{margin-top:2px}
+.fret-name{color:#dcdee2;font-size:.75em}
+.fret-no{text-align:center;color:#8d8fa0;font-size:.75em}.fret-no.mk{color:#FFB600;font-weight:bold}
+.fcell{height:30px;display:flex;align-items:center;justify-content:center;background:#dcdee2;color:#282733;border:1px solid #000;cursor:pointer;box-sizing:border-box}
+.fcell.nut{background:#fff}
+.fcell.sounding{background:#FFB600}
+.fcell.marked{background:var(--mark)}
+.fcell.down{box-shadow:inset 0 0 0 3px #282733;background:var(--pink)}
+.fcell.sounding.marked{box-shadow:inset 0 0 0 3px #282733}

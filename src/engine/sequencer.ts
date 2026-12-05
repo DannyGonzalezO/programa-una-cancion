@@ -1,6 +1,7 @@
 import * as Tone from 'tone'
 import { projectBeats, trackOffsets, type CellTrack } from './timeline'
 import type { NoteEvent } from './types'
+import type { Sound } from '../project/types'
 import type { RecNote } from './transcribe'
 
 const midiToName = (m: number) => Tone.Frequency(m, 'midi').toNote()
@@ -9,11 +10,37 @@ const ticks = (beats: number) => `${Math.round(beats * transport().PPQ)}i`
 const secs = (beats: number) => beats * (60 / transport().bpm.value)
 
 // --- Instrumentos ---
-let synth: Tone.PolySynth | null = null
+const synths: Partial<Record<Sound, Tone.PolySynth>> = {}
 let kit: ((pitch: number, time: number) => void) | null = null
 
-function getSynth() {
-  return (synth ??= new Tone.PolySynth(Tone.Synth).toDestination())
+/** Un instrumento por timbre; los de bajo y guitarra pasan por un filtro para sonar más redondos. */
+function getSynth(sound: Sound = 'piano'): Tone.PolySynth {
+  const have = synths[sound]
+  if (have) return have
+  const filtered = (voice: typeof Tone.Synth | typeof Tone.FMSynth, options: object, cutoff: number, volume: number) => {
+    const ps = new Tone.PolySynth(voice as typeof Tone.Synth, options)
+    ps.volume.value = volume
+    ps.chain(new Tone.Filter(cutoff, 'lowpass'), Tone.getDestination())
+    return ps
+  }
+  let ps: Tone.PolySynth
+  switch (sound) {
+    case 'synth':
+      ps = filtered(Tone.Synth, { oscillator: { type: 'fatsawtooth', count: 2, spread: 18 }, envelope: { attack: 0.01, decay: 0.2, sustain: 0.6, release: 0.35 } }, 3200, -12)
+      break
+    case 'bajosynth':
+      ps = filtered(Tone.Synth, { oscillator: { type: 'square' }, envelope: { attack: 0.005, decay: 0.25, sustain: 0.5, release: 0.15 } }, 700, -8)
+      break
+    case 'bajo':
+      ps = filtered(Tone.FMSynth, { harmonicity: 1, modulationIndex: 1.5, envelope: { attack: 0.005, decay: 0.5, sustain: 0.35, release: 0.25 }, modulation: { type: 'sine' }, modulationEnvelope: { attack: 0.005, decay: 0.3, sustain: 0.1, release: 0.2 } }, 1400, -4)
+      break
+    case 'guitarra':
+      ps = filtered(Tone.FMSynth, { harmonicity: 2.01, modulationIndex: 6, envelope: { attack: 0.002, decay: 0.9, sustain: 0.05, release: 0.5 }, modulationEnvelope: { attack: 0.002, decay: 0.25, sustain: 0, release: 0.3 } }, 3800, -10)
+      break
+    default:
+      ps = new Tone.PolySynth(Tone.Synth, { oscillator: { type: 'triangle8' }, envelope: { attack: 0.005, decay: 0.3, sustain: 0.25, release: 0.8 } }).toDestination()
+  }
+  return (synths[sound] = ps)
 }
 
 function getKit() {
@@ -72,12 +99,13 @@ function schedule(tracks: CellTrack[]) {
   occs = []
   for (const t of tracks) {
     const drums = t.instrument === 'drums'
+    const sound = t.sound
     for (const off of trackOffsets(t)) {
       for (const e of t.events) {
         occs.push({ cellId: t.id, ev: e, abs: off + e.start })
         tr.schedule((time) => {
           if (drums) e.pitches.forEach((p) => getKit()(p, time))
-          else getSynth().triggerAttackRelease(e.pitches.map(midiToName), secs(e.duration), time)
+          else getSynth(sound).triggerAttackRelease(e.pitches.map(midiToName), secs(e.duration), time)
         }, ticks(off + e.start))
       }
     }
@@ -110,8 +138,8 @@ export async function play(tracks: CellTrack[], bpm: number, h: PlayHandlers, lo
   await Tone.start()
   stop()
   if (tracks.length === 0 || projectBeats(tracks) <= 0) { h.onEnd(); return }
-  getSynth()
   getKit()
+  for (const t of tracks) if (t.instrument === 'synth') getSynth(t.sound)
   const tr = transport()
   tr.bpm.value = bpm
   onEndCb = h.onEnd
@@ -145,18 +173,18 @@ export function stop() {
   endId = null
   onEndCb = null
   occs = []
-  synth?.releaseAll()
+  Object.values(synths).forEach((ps) => ps.releaseAll())
 }
 
 // --- Notas en vivo (piano interactivo) ---
-export async function noteOn(midi: number) {
+export async function noteOn(midi: number, sound: Sound = 'piano') {
   await Tone.start()
-  getSynth().triggerAttack(midiToName(midi))
+  getSynth(sound).triggerAttack(midiToName(midi))
   recOn(midi)
 }
 
-export function noteOff(midi: number) {
-  synth?.triggerRelease(midiToName(midi))
+export function noteOff(midi: number, sound: Sound = 'piano') {
+  synths[sound]?.triggerRelease(midiToName(midi))
   recOff(midi)
 }
 
@@ -202,7 +230,6 @@ export async function startRecording(bpm: number, backing: CellTrack[], h: RecHa
   await Tone.start()
   stop()
   stopRecording()
-  getSynth()
   getKit()
   clickSynth ??= new Tone.MembraneSynth({ envelope: { attack: 0.001, decay: 0.05, sustain: 0, release: 0.01 }, octaves: 1 }).toDestination()
   const tr = transport()

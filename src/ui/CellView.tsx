@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import type { NoteEvent, RunError } from '../engine/types'
-import { GROUP_COLOR, GROUP_LABEL, INSTRUMENT_LABEL, instrumentOf, type Cell } from '../project/types'
+import { GROUP_COLOR, GROUP_LABEL, INSTRUMENT_LABEL, SOUNDS, SOUND_LABEL, instrumentOf, type Board, type Cell, type Sound } from '../project/types'
 import { CodeEditor } from './CodeEditor'
 import { LabView, type VizState } from './LabView'
 import type { ComponentProps } from 'react'
@@ -39,7 +39,7 @@ export function CellView({ cell, result, beat, active, showVars, playing, viz, u
       <div className="ttl cell-ttl">
         <span className="swatch" style={{ background: color }} />
         <input className="sk title-input" type="text" aria-label="Título de la celda" value={cell.title} onChange={(e) => onChange({ title: e.target.value })} />
-        <span className="grow">— {GROUP_LABEL[cell.group]} · {INSTRUMENT_LABEL[instrumentOf(cell.group)]}</span>
+        <span className="grow">— {GROUP_LABEL[cell.group]} · {drum ? INSTRUMENT_LABEL.drums : SOUND_LABEL[cell.sound]}</span>
         <button className="cb" aria-label="Eliminar celda" onClick={onDelete}>×</button>
       </div>
       <div className="toolbar">
@@ -50,13 +50,14 @@ export function CellView({ cell, result, beat, active, showVars, playing, viz, u
         </span>
         {!drum && (
           <>
+            <label>Sonido <select className="sk" aria-label="Sonido de la celda" value={cell.sound} onChange={(e) => onChange({ sound: e.target.value as Sound })}>{SOUNDS.map((s) => <option key={s} value={s}>{SOUND_LABEL[s]}</option>)}</select></label>
             <span>Octavas arriba <button className="btn sq" aria-label="Quitar una octava arriba" onClick={() => step('octUp', -1)}>−</button> {cell.octUp} <button className="btn sq" aria-label="Sumar una octava arriba" onClick={() => step('octUp', 1)}>+</button></span>
             <span>abajo <button className="btn sq" aria-label="Quitar una octava abajo" onClick={() => step('octDown', -1)}>−</button> {cell.octDown} <button className="btn sq" aria-label="Sumar una octava abajo" onClick={() => step('octDown', 1)}>+</button></span>
           </>
         )}
       </div>
       {cell.view === 'lab' ? (
-        <LabView cell={cell} result={result} viz={viz} beat={beat} active={active} showVars={showVars} unlocked={unlocked} keyboard={keyboard} color={color} onViz={(script) => onChange({ viz: script })} recording={recording} />
+        <LabView cell={cell} result={result} viz={viz} beat={beat} active={active} showVars={showVars} unlocked={unlocked} keyboard={keyboard} color={color} onViz={(script) => onChange({ viz: script })} onBoard={(board: Board) => onChange({ board, ...(board === 'guitarra' ? { sound: 'guitarra' as Sound } : board === 'bajo' ? { sound: 'bajo' as Sound } : {}) })} recording={recording} />
       ) : (
       <div className="cols">
         <CodeEditor code={cell.code} onChange={(code) => onChange({ code })} activeLines={activeLines} errorLine={result?.error?.line ?? null} label={`Código de ${cell.title}`} />

@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
 import type { NoteEvent, VizMark } from '../engine/types'
-import { instrumentOf, type Cell } from '../project/types'
+import { BOARDS, BOARD_LABEL, instrumentOf, type Board, type Cell } from '../project/types'
 import { ApoyoPanel, MODES, NAMES, apoyoPcs } from './ApoyoPanel'
 import { CodeEditor } from './CodeEditor'
 import { DrumPads } from './DrumPads'
+import { Fretboard } from './Fretboard'
 import { Piano } from './Piano'
 import { PianoRoll } from './PianoRoll'
 import type { CellResult } from './CellView'
@@ -26,6 +27,7 @@ interface Props {
   keyboard: boolean
   color: string
   onViz: (script: string) => void
+  onBoard: (b: Board) => void
   recording: {
     rec: RecState
     busy: boolean
@@ -39,7 +41,7 @@ interface Props {
   }
 }
 
-export function LabView({ cell, result, viz, beat, active, showVars, unlocked, keyboard, color, onViz, recording }: Props) {
+export function LabView({ cell, result, viz, beat, active, showVars, unlocked, keyboard, color, onViz, onBoard, recording }: Props) {
   const drum = instrumentOf(cell.group) === 'drums'
   const [dev, setDev] = useState(false) // false = Visualizador, true = Desarrollo de Visualizador
   const [apoyo, setApoyo] = useState(false)
@@ -70,7 +72,11 @@ export function LabView({ cell, result, viz, beat, active, showVars, unlocked, k
     <div className="lab">
       <div className="lab-main">
         <div className="lab-bar">
-          <span className="chip">{drum ? 'Batería' : 'Piano'}</span>
+          {drum ? <span className="chip">Batería</span> : (
+            <span className="seg" role="group" aria-label="Instrumento">
+              {BOARDS.map((b) => <button key={b} className={`btn ${cell.board === b ? 'on' : ''}`} aria-pressed={cell.board === b} onClick={() => onBoard(b)}>{BOARD_LABEL[b]}</button>)}
+            </span>
+          )}
           <span className="grow" />
           {unlocked && !drum && <button className={`btn ${apoyo ? 'ong' : ''}`} aria-pressed={apoyo} onClick={() => setApoyo(!apoyo)}>Visualizador de apoyo</button>}
           <span className="seg" role="group" aria-label="Modo del laboratorio">
@@ -78,7 +84,7 @@ export function LabView({ cell, result, viz, beat, active, showVars, unlocked, k
             <button className={`btn ${dev ? 'ong' : ''}`} aria-pressed={dev} onClick={() => setDev(true)}>Desarrollo de Visualizador</button>
           </span>
         </div>
-        {drum ? <DrumPads playing={pitches} colorOf={colorOf} keyboard={keyboard} /> : <Piano playing={pitches} colorOf={colorOf} keyboard={keyboard} />}
+        {drum ? <DrumPads playing={pitches} colorOf={colorOf} keyboard={keyboard} /> : cell.board === 'teclado' ? <Piano playing={pitches} colorOf={colorOf} sound={cell.sound} keyboard={keyboard} /> : <Fretboard kind={cell.board} sound={cell.sound} playing={pitches} colorOf={colorOf} />}
         <div role="status">{note}</div>
         <RecordingPanel drum={drum} {...recording} />
         {apoyoOn && <ApoyoPanel root={root} mode={mode} onRoot={setRoot} onMode={setMode} />}

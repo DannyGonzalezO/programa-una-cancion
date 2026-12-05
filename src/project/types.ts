@@ -1,5 +1,9 @@
 export type Group = 'melodia' | 'armonia' | 'ritmo'
 export type Instrument = 'synth' | 'drums'
+/** Timbre de las celdas melódicas (la batería tiene su propio kit). */
+export type Sound = 'piano' | 'synth' | 'bajosynth' | 'bajo' | 'guitarra'
+/** Cómo se muestra y se toca el instrumento en el Laboratorio. */
+export type Board = 'teclado' | 'guitarra' | 'bajo'
 
 export interface Cell {
   id: string
@@ -11,6 +15,8 @@ export interface Cell {
   octUp: number // octavas extra visibles en el piano roll
   octDown: number
   view: 'editor' | 'lab' // vista de la celda: Editor o Laboratorio
+  sound: Sound // timbre (solo Melodía y Armonía)
+  board: Board // instrumento visible en el Laboratorio
   viz: string // script del visualizador (Python): qué notas se resaltan en el instrumento
 }
 
@@ -37,3 +43,11 @@ export const MARK_FILL: Record<string, { light: string; dark: string }> = {
   amarillo: { light: '#FFB600', dark: '#B07A00' },
   verde: { light: '#00B76C', dark: '#00804C' },
 }
+
+export const SOUNDS: Sound[] = ['piano', 'synth', 'bajosynth', 'bajo', 'guitarra']
+export const SOUND_LABEL: Record<Sound, string> = { piano: 'Piano', synth: 'Synth', bajosynth: 'Bajo synth', bajo: 'Bajo', guitarra: 'Guitarra' }
+export const BOARDS: Board[] = ['teclado', 'guitarra', 'bajo']
+export const BOARD_LABEL: Record<Board, string> = { teclado: 'Teclado', guitarra: 'Guitarra', bajo: 'Bajo' }
+/** Afinación de cada mástil, de la cuerda más grave a la más aguda (notas MIDI). */
+export const TUNING: Record<'guitarra' | 'bajo', number[]> = { guitarra: [40, 45, 50, 55, 59, 64], bajo: [28, 33, 38, 43] }
+export const FRETS = 12

@@ -1,10 +1,11 @@
-import type { Instrument } from '../project/types'
+import type { Instrument, Sound } from '../project/types'
 import type { NoteEvent } from './types'
 
 /** Una celda lista para sonar: sus eventos más dónde empieza y cuántas veces se repite. */
 export interface CellTrack {
   id: string
   instrument: Instrument
+  sound: Sound
   events: NoteEvent[]
   totalBeats: number
   startBar: number
