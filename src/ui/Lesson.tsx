@@ -4,7 +4,7 @@ import type { Focus, Lesson } from '../course/lessons'
 import { blip } from '../engine/voice'
 import { Robot } from './Robot'
 
-const CHAR_MS = 32 // velocidad con que aparece el texto
+const CHAR_MS = 20 // velocidad con que aparece el texto
 
 /** El texto aparece letra a letra; con `voice` suena un pitido cada dos letras. */
 function useTypewriter(text: string, voice: boolean) {
