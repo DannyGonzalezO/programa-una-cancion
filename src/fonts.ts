@@ -48,10 +48,11 @@ export const CODE_FONTS: FontOption[] = [
   { id: 'vt323', label: 'VT323 (terminal antigua)', stack: "'VT323',monospace", size: 16 },
 ]
 
-export function applyFonts(ui: string, code: string) {
+export function applyFonts(ui: string, code: string, textColor = '#000000') {
   const u = UI_FONTS.find((f) => f.id === ui) ?? UI_FONTS[0]
   const c = CODE_FONTS.find((f) => f.id === code) ?? CODE_FONTS[0]
   const root = document.documentElement.style
+  root.setProperty('--text', /^#[0-9a-f]{6}$/i.test(textColor) ? textColor : '#000000')
   root.setProperty('--ui-font', u.stack)
   root.setProperty('--ui-size', `${u.size}px`)
   root.setProperty('--code-font', c.stack)

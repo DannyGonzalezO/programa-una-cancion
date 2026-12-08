@@ -5,10 +5,11 @@ export interface Settings {
   unlocked: boolean // «visualizador de apoyo» desbloqueado con el código de acceso
   uiFont: string // fuente del texto de la interfaz (ver fonts.ts)
   codeFont: string // fuente del código
+  textColor: string // color del texto de la interfaz (#rrggbb)
 }
 
 const KEY = 'ptm.settings.v1'
-const DEFAULTS: Settings = { showVars: true, unlocked: false, uiFont: 'sistema', codeFont: 'sistema' }
+const DEFAULTS: Settings = { showVars: true, unlocked: false, uiFont: 'sistema', codeFont: 'sistema', textColor: '#000000' }
 export const ACCESS_CODE = 'revolver'
 
 function load(): Settings {

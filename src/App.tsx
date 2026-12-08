@@ -290,7 +290,7 @@ type Pantalla = { kind: 'menu' } | { kind: 'libre' } | { kind: 'clase'; n: numbe
 
 export default function App() {
   const { settings, update: updateSettings } = useSettings()
-  useEffect(() => { applyFonts(settings.uiFont, settings.codeFont) }, [settings.uiFont, settings.codeFont])
+  useEffect(() => { applyFonts(settings.uiFont, settings.codeFont, settings.textColor) }, [settings.uiFont, settings.codeFont, settings.textColor])
   const [pantalla, setPantalla] = useState<Pantalla>({ kind: 'menu' })
   const menu = () => setPantalla({ kind: 'menu' })
   if (pantalla.kind === 'libre') return <Workspace onMenu={menu} settings={settings} updateSettings={updateSettings} />

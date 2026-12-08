@@ -24,6 +24,8 @@ export function SettingsDialog({ settings, onChange, onClose }: Props) {
           <label><input type="checkbox" checked={settings.showVars} onChange={(e) => onChange({ showVars: e.target.checked })} /> Mostrar nombres de variables en el piano roll</label>
           <div className="gb">
             <label>Fuente del texto <select className="sk" aria-label="Fuente del texto" value={settings.uiFont} onChange={(e) => onChange({ uiFont: e.target.value })}>{UI_FONTS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}</select></label>
+            <label>Color del texto <input type="color" aria-label="Color del texto" value={settings.textColor} onChange={(e) => onChange({ textColor: e.target.value })} /></label>{' '}
+            <button className="btn small" onClick={() => onChange({ textColor: '#000000' })}>Negro</button>{' '}<button className="btn small" onClick={() => onChange({ textColor: '#282733' })}>Azul oscuro</button>
             <label>Fuente del código <select className="sk" aria-label="Fuente del código" value={settings.codeFont} onChange={(e) => onChange({ codeFont: e.target.value })}>{CODE_FONTS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}</select></label>
           </div>
           <div className="gb">
