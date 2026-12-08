@@ -4,7 +4,8 @@ import { play, preloadKit, preloadSound, setBpm, setLoop, startRecording, stop, 
 import { transcribe, type Transcription } from './engine/transcribe'
 import { localBeat, type CellTrack } from './engine/timeline'
 import type { NoteEvent } from './engine/types'
-import { useSettings } from './settings'
+import { useSettings, type Settings } from './settings'
+import { applyFonts } from './fonts'
 import { useOffline, type OfflineState } from './offline'
 import { loadProject, newCell, saveProject } from './project/store'
 import { BOARDS, BOARD_LABEL, GROUPS, GROUP_COLOR, GROUP_LABEL, SOUNDS, SOUND_LABEL, KITS, KIT_LABEL, boardPatch, type Kit, type Sound, instrumentOf, type Cell, type Group, type Project } from './project/types'
@@ -39,7 +40,7 @@ function OfflineChip({ state, retry }: { state: OfflineState; retry: () => void 
 
 type Mode = 'all' | string // 'all' = todo el proyecto; otro valor = id de una celda en solitario
 
-function Workspace({ onMenu }: { onMenu: () => void }) {
+function Workspace({ onMenu, settings, updateSettings }: { onMenu: () => void; settings: Settings; updateSettings: (patch: Partial<Settings>) => void }) {
   const [project, setProject] = useState<Project>(loadProject)
   const [results, setResults] = useState<Record<string, CellResult>>({})
   const [view, setView] = useState<'celdas' | 'arreglo'>('celdas')
@@ -48,7 +49,6 @@ function Workspace({ onMenu }: { onMenu: () => void }) {
   const [beat, setBeat] = useState<number | null>(null)
   const [active, setActive] = useState<Record<string, NoteEvent[]>>({})
   const [loop, setLoopState] = useState(false)
-  const { settings, update: updateSettings } = useSettings()
   const [showSettings, setShowSettings] = useState(false)
   const [vizResults, setVizResults] = useState<Record<string, VizState>>({})
   const [recCell, setRecCell] = useState<{ id: string; state: Exclude<RecState, null> } | null>(null)
@@ -278,9 +278,11 @@ function Workspace({ onMenu }: { onMenu: () => void }) {
 type Pantalla = { kind: 'menu' } | { kind: 'libre' } | { kind: 'clase'; n: number }
 
 export default function App() {
+  const { settings, update: updateSettings } = useSettings()
+  useEffect(() => { applyFonts(settings.uiFont, settings.codeFont) }, [settings.uiFont, settings.codeFont])
   const [pantalla, setPantalla] = useState<Pantalla>({ kind: 'menu' })
   const menu = () => setPantalla({ kind: 'menu' })
-  if (pantalla.kind === 'libre') return <Workspace onMenu={menu} />
+  if (pantalla.kind === 'libre') return <Workspace onMenu={menu} settings={settings} updateSettings={updateSettings} />
   if (pantalla.kind === 'clase') return <ClaseEnProceso n={pantalla.n} onBack={menu} />
   return <StartMenu onClase={(n) => setPantalla({ kind: 'clase', n })} onLibre={() => setPantalla({ kind: 'libre' })} />
 }

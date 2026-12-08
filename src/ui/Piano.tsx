@@ -28,14 +28,14 @@ export function Piano({ playing, colorOf, sound = 'piano', keyboard = true }: Pr
   const press = useCallback((n: number) => {
     if (held.current.has(n)) return
     held.current.add(n)
-    setDown(new Set(held.current))
     void noteOn(n, sound)
+    setDown(new Set(held.current))
   }, [sound])
   const release = useCallback((n: number) => {
     if (!held.current.has(n)) return
     held.current.delete(n)
-    setDown(new Set(held.current))
     noteOff(n, sound)
+    setDown(new Set(held.current))
   }, [sound])
 
   useEffect(() => {

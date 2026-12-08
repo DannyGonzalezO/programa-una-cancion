@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { ACCESS_CODE, type Settings } from '../settings'
+import { CODE_FONTS, UI_FONTS } from '../fonts'
+import { deviceLatencyMs } from '../engine/sequencer'
 
 interface Props {
   settings: Settings
@@ -9,6 +11,7 @@ interface Props {
 
 export function SettingsDialog({ settings, onChange, onClose }: Props) {
   const [code, setCode] = useState('')
+  const latency = deviceLatencyMs()
   const tryCode = (value: string) => {
     setCode(value)
     if (value.trim().toLowerCase() === ACCESS_CODE) onChange({ unlocked: true })
@@ -20,10 +23,15 @@ export function SettingsDialog({ settings, onChange, onClose }: Props) {
         <div className="dialog-body">
           <label><input type="checkbox" checked={settings.showVars} onChange={(e) => onChange({ showVars: e.target.checked })} /> Mostrar nombres de variables en el piano roll</label>
           <div className="gb">
+            <label>Fuente del texto <select className="sk" aria-label="Fuente del texto" value={settings.uiFont} onChange={(e) => onChange({ uiFont: e.target.value })}>{UI_FONTS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}</select></label>
+            <label>Fuente del código <select className="sk" aria-label="Fuente del código" value={settings.codeFont} onChange={(e) => onChange({ codeFont: e.target.value })}>{CODE_FONTS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}</select></label>
+          </div>
+          <div className="gb">
             <label htmlFor="codigo">Código de acceso</label>
             <input id="codigo" className="sk code-input" type="text" value={code} onChange={(e) => tryCode(e.target.value)} placeholder="Escribe un código" autoComplete="off" />
             {settings.unlocked && <b>Desbloqueado: el Laboratorio ahora incluye el visualizador de apoyo (escalas, modos y círculo de quintas).</b>}
           </div>
+          <div className="muted">{latency === null ? 'Latencia del audio de este equipo: el navegador no la informa.' : `Latencia del audio de este equipo: unos ${latency} ms (depende de la tarjeta de sonido; con audífonos con cable suele ser menor que con bluetooth).`}</div>
           <div className="muted">
             Créditos de sonidos: muestras de Karoryfer Samples y del soundfont Fluid R3 GM (Frank Wen, CC BY 3.0, vía midi-js-soundfonts). Detalle en <a href={`${import.meta.env.BASE_URL}samples/CREDITOS.txt`} target="_blank" rel="noreferrer">CREDITOS.txt</a>.
           </div>

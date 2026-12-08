@@ -50,15 +50,15 @@ export function Fretboard({ kind, sound, playing, colorOf, keyboard = true }: Pr
   const press = useCallback((key: string, n: number) => {
     if (held.current.has(key)) return
     held.current.set(key, n)
-    setDown(new Set(held.current.keys()))
     void noteOn(n, sound)
+    setDown(new Set(held.current.keys()))
   }, [sound])
   const release = useCallback((key: string) => {
     const n = held.current.get(key)
     if (n === undefined) return
     held.current.delete(key)
-    setDown(new Set(held.current.keys()))
     noteOff(n, sound)
+    setDown(new Set(held.current.keys()))
   }, [sound])
 
   useEffect(() => { setPos((p) => Math.min(p, maxPos)) }, [maxPos]) // al pasar de guitarra a bajo la ventana es más ancha

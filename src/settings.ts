@@ -3,10 +3,12 @@ import { useCallback, useState } from 'react'
 export interface Settings {
   showVars: boolean // nombres de variables en el piano roll
   unlocked: boolean // «visualizador de apoyo» desbloqueado con el código de acceso
+  uiFont: string // fuente del texto de la interfaz (ver fonts.ts)
+  codeFont: string // fuente del código
 }
 
 const KEY = 'ptm.settings.v1'
-const DEFAULTS: Settings = { showVars: true, unlocked: false }
+const DEFAULTS: Settings = { showVars: true, unlocked: false, uiFont: 'sistema', codeFont: 'sistema' }
 export const ACCESS_CODE = 'revolver'
 
 function load(): Settings {

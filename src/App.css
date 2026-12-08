@@ -7,7 +7,7 @@
 .btn.sq{width:26px;min-height:24px;padding:0}
 .sk{background:var(--field);border:1px solid var(--edge);box-shadow:inset 1px 1px 0 var(--lo)}
 .cols{display:flex;flex-wrap:wrap;gap:8px;padding:8px}
-.editor{flex:1 1 320px;display:flex;font:12px Consolas,'Courier New',monospace;align-self:flex-start}
+.editor{flex:1 1 320px;display:flex;font:var(--code-size,12px) var(--code-font,Consolas,'Courier New',monospace);align-self:flex-start}
 .editor-lines{flex:0 0 36px;border-right:1px solid var(--lo)}
 .ln{height:20px;line-height:20px;text-align:right;padding-right:6px;color:var(--muted)}
 .ln.act{background:var(--pink);color:var(--text);font-weight:bold}
@@ -117,7 +117,7 @@
 .dialog-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-start;justify-content:center;padding-top:80px;z-index:50}
 .dialog{width:420px;max-width:calc(100% - 24px)}
 .dialog-body{display:flex;flex-direction:column;gap:12px;padding:12px}
-.code-input{padding:5px 8px;font-family:Consolas,'Courier New',monospace}
+.code-input{padding:5px 8px;font-family:var(--code-font,Consolas,'Courier New',monospace)}
 .push{margin-left:auto}
 
 /* Grabación */

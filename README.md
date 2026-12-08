@@ -3,6 +3,7 @@
 Programa utilizado para el curso "Programa una canción". Plataforma web tipo TunePad para aprender programación haciendo música. Python corre en el navegador (Pyodide), sin servidor.
 
 ## Estado: fase 4 completa (Grabación) + instrumentos
+- Configuración: fuente del texto (11 opciones) y del código (6), incluidas en la app (funcionan sin internet), y latencia estimada del audio del equipo. Las notas en vivo (teclado, mástil y pads) se programan para sonar en el instante en que se tocan, sin el margen de 0,1 s que Tone.js agrega a la reproducción programada.
 - Menú de inicio: cinco clases (por ahora muestran «Trabajo en proceso») y **Modo Libre**, que abre el taller completo; el botón «← Menú» vuelve al inicio y guarda el proyecto.
 - Python → eventos de nota (`playNote`, `rest`) con línea de origen y nombre de variable.
 - Secuenciador (Tone.js) con línea activa resaltada.

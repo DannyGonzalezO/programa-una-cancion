@@ -228,27 +228,44 @@ export function stop() {
 // --- Notas en vivo (piano interactivo) ---
 const heldNotes = new Set<string>() // teclas apretadas ahora (por sonido y nota)
 
+// Tone.now() suma un margen de seguridad (lookAhead, 0,1 s) pensado para la reproducción programada.
+// Las notas en vivo usan Tone.immediate(): suenan en el instante en que se tocan, sin ese retraso.
+const liveTime = () => Tone.immediate()
+
+/** Activa el audio del navegador (necesita un gesto del usuario): así la primera nota no llega tarde. */
+export function unlockAudio() {
+  if (Tone.getContext().state !== 'running') void Tone.start()
+}
+
 export async function noteOn(midi: number, sound: Sound = 'piano') {
   const key = `${sound}:${midi}`
   heldNotes.add(key)
   recOn(midi)
-  await Tone.start() // la primera vez tarda: la tecla puede soltarse antes de que termine
-  if (heldNotes.has(key)) getSynth(sound).triggerAttack(midiToName(midi))
-  else getSynth(sound).triggerAttackRelease(midiToName(midi), 0.2) // se soltó antes de sonar: toque corto
+  if (Tone.getContext().state !== 'running') await Tone.start() // solo la primera vez: la tecla puede soltarse antes de que termine
+  const voice = getSynth(sound)
+  if (heldNotes.has(key)) voice.triggerAttack(midiToName(midi), liveTime())
+  else voice.triggerAttackRelease(midiToName(midi), 0.2, liveTime()) // se soltó antes de sonar: toque corto
 }
 
 export function noteOff(midi: number, sound: Sound = 'piano') {
   heldNotes.delete(`${sound}:${midi}`)
-  synths[sound]?.triggerRelease(midiToName(midi))
+  synths[sound]?.triggerRelease(midiToName(midi), liveTime())
   recOff(midi)
 }
 
 /** Toca un sonido de batería al instante (pads interactivos). */
 export async function drumHit(pitch: number, kit: Kit = 'sintetica') {
-  await Tone.start()
-  getKit(kit)(pitch, Tone.now())
+  if (Tone.getContext().state !== 'running') await Tone.start()
+  getKit(kit)(pitch, liveTime())
   recOn(pitch)
   recOff(pitch)
+}
+
+/** Latencia estimada del equipo (entrada de audio al altavoz), en milisegundos; null si el navegador no la informa. */
+export function deviceLatencyMs(): number | null {
+  const c = Tone.getContext().rawContext as AudioContext
+  const total = (c.baseLatency ?? 0) + ((c as AudioContext & { outputLatency?: number }).outputLatency ?? 0)
+  return total > 0 ? Math.round(total * 1000) : null
 }
 
 // --- Grabación ---
@@ -265,10 +282,10 @@ let clickSynth: Tone.MembraneSynth | null = null
 
 export const isRecording = () => rec !== null
 
-const recBeat = () => (Tone.now() - rec!.t0) * (rec!.bpm / 60)
+const recBeat = () => (Tone.immediate() - rec!.t0) * (rec!.bpm / 60)
 
 function recOn(pitch: number) {
-  if (!rec || Tone.now() < rec.t0 || rec.open.has(pitch)) return
+  if (!rec || Tone.immediate() < rec.t0 || rec.open.has(pitch)) return
   rec.open.set(pitch, recBeat())
 }
 
@@ -290,14 +307,14 @@ export async function startRecording(bpm: number, backing: CellTrack[], h: RecHa
   const tr = transport()
   tr.bpm.value = bpm
   const beatSecs = 60 / bpm
-  const t0 = Tone.now() + 0.1 + COUNT_IN_BEATS * beatSecs
+  const t0 = Tone.immediate() + 0.1 + COUNT_IN_BEATS * beatSecs
   rec = { t0, bpm, open: new Map(), notes: [], started: false, timers: [] }
   for (let i = 0; i < COUNT_IN_BEATS; i++) {
     const at = t0 - (COUNT_IN_BEATS - i) * beatSecs
     clickSynth.triggerAttackRelease(i === 0 ? 'G5' : 'C5', 0.03, at)
-    rec.timers.push(window.setTimeout(() => h.onCountIn(i + 1), Math.max(0, (at - Tone.now()) * 1000)))
+    rec.timers.push(window.setTimeout(() => h.onCountIn(i + 1), Math.max(0, (at - Tone.immediate()) * 1000)))
   }
-  rec.timers.push(window.setTimeout(() => { if (rec) rec.started = true; h.onStart() }, Math.max(0, (t0 - Tone.now()) * 1000)))
+  rec.timers.push(window.setTimeout(() => { if (rec) rec.started = true; h.onStart() }, Math.max(0, (t0 - Tone.immediate()) * 1000)))
   if (backing.length && projectBeats(backing) > 0) {
     onEndCb = () => {}
     tr.loop = true

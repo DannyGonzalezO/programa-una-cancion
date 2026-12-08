@@ -1,4 +1,4 @@
 :root{--desk:#A9ABB3;--face:#DCDEE2;--text:#282733;--muted:#5A5870;--field:#fff;--edge:#282733;--hi:#fff;--lo:#8A8C94;--title:#353445;--rowW:#fff;--rowB:#E6E6EB;--cell:#D0D2D8;--bar:#282733;--beat:#8A8C94;--half:#C9CBD2;--pink:#FF6A92;--act:#282733}
 *{box-sizing:border-box}
-body{margin:0;background:var(--desk);color:var(--text);font:12px Tahoma,'Segoe UI',Arial,sans-serif}
+body{margin:0;background:var(--desk);color:var(--text);font:var(--ui-size,12px) var(--ui-font,Tahoma,'Segoe UI',Arial,sans-serif)}
 button,input,textarea{font:inherit}
