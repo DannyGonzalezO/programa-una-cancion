@@ -151,3 +151,31 @@
 .menu-list{display:flex;flex-direction:column;gap:10px}
 .menu-btn{padding:14px 16px;font-size:16px;text-align:center}
 .menu-free{margin-top:10px}
+
+/* Clases: robot y ventana de instrucciones */
+.lesson-pop{width:min(560px,92vw)}
+.lesson-body{display:flex;gap:16px;align-items:center;padding:16px 18px}
+.lesson-bot{flex:0 0 auto;width:120px;display:flex;justify-content:center}
+.lesson-text h2{margin:0 0 8px;font-size:1.3em}
+.lesson-text p{margin:0 0 8px;line-height:1.45;white-space:pre-line}
+.lesson-unlock{background:var(--yellow,#FFB600);color:#282733;padding:6px 8px;border:1px solid #282733}
+.lesson-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 18px 16px}
+.lesson-nav .btn{min-width:84px}
+.bot-corner{position:fixed;right:16px;bottom:16px;z-index:20;display:flex;flex-direction:column;align-items:center;background:transparent;border:0;cursor:pointer;padding:0}
+.bot-hint{background:#282733;color:#fff;font-size:11px;padding:1px 8px;margin-top:-2px}
+.bot-img{object-fit:contain;width:auto}
+.bot-all{transform-box:fill-box;transform-origin:50% 100%}
+.bot-arm-r{transform-box:fill-box;transform-origin:50% 8%}
+.bot-eyes{transform-box:fill-box;transform-origin:50% 50%}
+.bot-bulb{transform-box:fill-box;transform-origin:50% 50%}
+.bot-idle .bot-all{animation:bot-bob 2s ease-in-out infinite}
+.bot-wave .bot-arm-r{animation:bot-wave .5s ease-in-out infinite alternate}
+.bot-blink .bot-eyes{animation:bot-blink .5s ease-in-out 3}
+.bot-jump .bot-all{animation:bot-jump .6s ease-out 3}
+.bot-think .bot-bulb{animation:bot-pulse .6s ease-in-out infinite alternate}
+@keyframes bot-bob{50%{transform:translateY(-3px)}}
+@keyframes bot-wave{from{transform:rotate(-20deg)}to{transform:rotate(-150deg)}}
+@keyframes bot-blink{50%{transform:scaleY(.1)}}
+@keyframes bot-jump{40%{transform:translateY(-14px)}}
+@keyframes bot-pulse{from{transform:scale(1);fill:#FF6A92}to{transform:scale(1.5);fill:#FFB600}}
+@media (prefers-reduced-motion:reduce){.bot *{animation:none !important}}

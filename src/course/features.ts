@@ -1,0 +1,36 @@
+import type { Group } from '../project/types'
+
+/** Partes de la interfaz que el curso va desbloqueando. En Modo Libre está todo disponible. */
+export interface Features {
+  loop: boolean // botón Loop
+  tempo: boolean // control de tempo
+  views: boolean // Celdas / Arreglo
+  settings: boolean // Configuración
+  addCell: boolean // «+ Agregar celda»
+  deleteCell: boolean // × de la celda
+  editTitle: boolean // el nombre de la celda se puede cambiar
+  cellPlay: boolean // «Reproducir celda» dentro de la celda
+  labMode: boolean // pestañas Editor / Laboratorio
+  octaves: boolean // octavas arriba / abajo
+  sound: boolean // elegir el sonido (celda e instrumento virtual)
+  board: boolean // elegir teclado / guitarra / bajo
+  tabs: Group[] // pestañas visibles
+}
+
+export const FULL: Features = {
+  loop: true, tempo: true, views: true, settings: true, addCell: true, deleteCell: true, editTitle: true,
+  cellPlay: true, labMode: true, octaves: true, sound: true, board: true, tabs: ['melodia', 'armonia', 'ritmo'],
+}
+
+/** Punto de partida de una clase: solo Reproducir, Detener, el nombre de la actividad, la pestaña Melodía (en modo Editor) y el instrumento virtual. */
+export const MINIMO: Features = {
+  loop: false, tempo: false, views: false, settings: false, addCell: false, deleteCell: false, editTitle: false,
+  cellPlay: false, labMode: false, octaves: false, sound: false, board: false, tabs: ['melodia'],
+}
+
+/** Nombre de cada parte, para avisar «se desbloqueó…» en el cuadro del robot. */
+export const FEATURE_LABEL: Record<keyof Omit<Features, 'tabs'>, string> = {
+  loop: 'el botón Loop', tempo: 'el control de tempo', views: 'la vista Arreglo', settings: 'Configuración', addCell: 'agregar celdas',
+  deleteCell: 'eliminar celdas', editTitle: 'cambiar el nombre de la celda', cellPlay: 'Reproducir celda', labMode: 'el Laboratorio',
+  octaves: 'las octavas', sound: 'elegir el sonido', board: 'elegir el instrumento (teclado, guitarra, bajo)',
+}

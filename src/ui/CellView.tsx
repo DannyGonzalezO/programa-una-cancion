@@ -1,3 +1,4 @@
+import { FULL, type Features } from '../course/features'
 import { useMemo } from 'react'
 import type { NoteEvent, RunError } from '../engine/types'
 import { GROUP_COLOR, GROUP_LABEL, KITS, KIT_LABEL, SOUNDS, boardPatch, SOUND_LABEL, instrumentOf, type Board, type Cell, type Kit, type Sound } from '../project/types'
@@ -27,9 +28,10 @@ interface Props {
   onFocus: () => void // el usuario trabaja en esta celda (el instrumento de abajo la sigue)
   onPlay: () => void
   onDelete: () => void
+  features?: Features
 }
 
-export function CellView({ cell, result, beat, active, showVars, playing, viz, unlocked, keyboard, recording, onChange, onFocus, onPlay, onDelete }: Props) {
+export function CellView({ cell, result, beat, active, showVars, playing, viz, unlocked, keyboard, recording, onChange, onFocus, onPlay, onDelete, features = FULL }: Props) {
   const color = GROUP_COLOR[cell.group]
   const drum = instrumentOf(cell.group) === 'drums'
   const activeLines = useMemo(() => new Set(active.map((e) => e.line)), [active])
@@ -39,26 +41,26 @@ export function CellView({ cell, result, beat, active, showVars, playing, viz, u
     <section className="win cell" aria-label={`Celda ${cell.title}`} onFocusCapture={onFocus} onPointerDownCapture={onFocus}>
       <div className="ttl cell-ttl">
         <span className="swatch" style={{ background: color }} />
-        <input className="sk title-input" type="text" aria-label="Título de la celda" value={cell.title} onChange={(e) => onChange({ title: e.target.value })} />
+        <input className="sk title-input" type="text" aria-label="Título de la celda" readOnly={!features.editTitle} value={cell.title} onChange={(e) => onChange({ title: e.target.value })} />
         <span className="grow">— {GROUP_LABEL[cell.group]} · {drum ? KIT_LABEL[cell.kit] : SOUND_LABEL[cell.sound]}</span>
-        <button className="cb" aria-label="Eliminar celda" onClick={onDelete}>×</button>
+        {features.deleteCell && <button className="cb" aria-label="Eliminar celda" onClick={onDelete}>×</button>}
       </div>
       <div className="toolbar">
-        <button className={`btn ${playing ? 'on' : ''}`} onClick={onPlay}>{playing ? 'Detener celda' : 'Reproducir celda'}</button>
-        <span className="seg" role="group" aria-label="Vista de la celda">
+        {features.cellPlay && <button className={`btn ${playing ? 'on' : ''}`} onClick={onPlay}>{playing ? 'Detener celda' : 'Reproducir celda'}</button>}
+        {features.labMode && <span className="seg" role="group" aria-label="Vista de la celda">
           <button className={`btn ${cell.view === 'editor' ? 'on' : ''}`} aria-pressed={cell.view === 'editor'} onClick={() => onChange({ view: 'editor' })}>Editor</button>
           <button className={`btn ${cell.view === 'lab' ? 'on' : ''}`} aria-pressed={cell.view === 'lab'} onClick={() => onChange({ view: 'lab' })}>Laboratorio</button>
-        </span>
-        {drum && <label>Kit <select className="sk" aria-label="Kit de la celda" value={cell.kit} onChange={(e) => onChange({ kit: e.target.value as Kit })}>{KITS.map((k) => <option key={k} value={k}>{KIT_LABEL[k]}</option>)}</select></label>}
+        </span>}
+        {drum && features.sound && <label>Kit <select className="sk" aria-label="Kit de la celda" value={cell.kit} onChange={(e) => onChange({ kit: e.target.value as Kit })}>{KITS.map((k) => <option key={k} value={k}>{KIT_LABEL[k]}</option>)}</select></label>}
         {!drum && (
           <>
-            <label>Sonido <select className="sk" aria-label="Sonido de la celda" value={cell.sound} onChange={(e) => onChange({ sound: e.target.value as Sound })}>{SOUNDS.map((s) => <option key={s} value={s}>{SOUND_LABEL[s]}</option>)}</select></label>
-            <span>Octavas arriba <button className="btn sq" aria-label="Quitar una octava arriba" onClick={() => step('octUp', -1)}>−</button> {cell.octUp} <button className="btn sq" aria-label="Sumar una octava arriba" onClick={() => step('octUp', 1)}>+</button></span>
-            <span>abajo <button className="btn sq" aria-label="Quitar una octava abajo" onClick={() => step('octDown', -1)}>−</button> {cell.octDown} <button className="btn sq" aria-label="Sumar una octava abajo" onClick={() => step('octDown', 1)}>+</button></span>
+            {features.sound && <label>Sonido <select className="sk" aria-label="Sonido de la celda" value={cell.sound} onChange={(e) => onChange({ sound: e.target.value as Sound })}>{SOUNDS.map((s) => <option key={s} value={s}>{SOUND_LABEL[s]}</option>)}</select></label>}
+            {features.octaves && <><span>Octavas arriba <button className="btn sq" aria-label="Quitar una octava arriba" onClick={() => step('octUp', -1)}>−</button> {cell.octUp} <button className="btn sq" aria-label="Sumar una octava arriba" onClick={() => step('octUp', 1)}>+</button></span>
+            <span>abajo <button className="btn sq" aria-label="Quitar una octava abajo" onClick={() => step('octDown', -1)}>−</button> {cell.octDown} <button className="btn sq" aria-label="Sumar una octava abajo" onClick={() => step('octDown', 1)}>+</button></span></>}
           </>
         )}
       </div>
-      {cell.view === 'lab' ? (
+      {cell.view === 'lab' && features.labMode ? (
         <LabView cell={cell} result={result} viz={viz} beat={beat} active={active} showVars={showVars} unlocked={unlocked} keyboard={keyboard} color={color} onViz={(script) => onChange({ viz: script })} onBoard={(board: Board) => onChange(boardPatch(board))} onSound={(sound: Sound) => onChange({ sound })} onKit={(kit) => onChange({ kit })} recording={recording} />
       ) : (
       <div className="cols">

@@ -14,6 +14,9 @@ import { CellView, type CellResult } from './ui/CellView'
 import type { VizState } from './ui/LabView'
 import type { RecState } from './ui/RecordingPanel'
 import { ClaseEnProceso, StartMenu } from './ui/StartMenu'
+import { FULL, type Features } from './course/features'
+import { LESSONS, featuresAt, type Lesson } from './course/lessons'
+import { LessonPopup, RobotCorner } from './ui/Lesson'
 import { SettingsDialog } from './ui/SettingsDialog'
 import { DrumPads } from './ui/DrumPads'
 import { Fretboard } from './ui/Fretboard'
@@ -40,8 +43,14 @@ function OfflineChip({ state, retry }: { state: OfflineState; retry: () => void 
 
 type Mode = 'all' | string // 'all' = todo el proyecto; otro valor = id de una celda en solitario
 
-function Workspace({ onMenu, settings, updateSettings }: { onMenu: () => void; settings: Settings; updateSettings: (patch: Partial<Settings>) => void }) {
-  const [project, setProject] = useState<Project>(loadProject)
+function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () => void; settings: Settings; updateSettings: (patch: Partial<Settings>) => void; lesson?: Lesson }) {
+  const storeKey = lesson ? `ptm.clase${lesson.n}.v1` : undefined
+  const [project, setProject] = useState<Project>(() => loadProject(storeKey, lesson?.project))
+  const [step, setStep] = useState(0)
+  const [reached, setReached] = useState(0)
+  const [popup, setPopup] = useState(!!lesson)
+  const features: Features = lesson ? featuresAt(lesson, reached) : FULL
+  const goStep = (n: number) => { setStep(n); setReached((r) => Math.max(r, n)) }
   const [results, setResults] = useState<Record<string, CellResult>>({})
   const [view, setView] = useState<'celdas' | 'arreglo'>('celdas')
   const [group, setGroup] = useState<Group>('melodia')
@@ -121,10 +130,10 @@ function Workspace({ onMenu, settings, updateSettings }: { onMenu: () => void; s
   const kitsKey = project.cells.map((c) => c.kit).join()
   useEffect(() => { project.cells.forEach((c) => c.group === 'ritmo' && preloadKit(c.kit)) }, [kitsKey])
   // al volver al menú: se detiene el sonido y se guarda el proyecto
-  useEffect(() => () => { stop(); stopRecording(); saveProject(projectRef.current) }, [])
+  useEffect(() => () => { stop(); stopRecording(); saveProject(projectRef.current, storeKey) }, [])
   useEffect(() => { setBpm(project.bpm) }, [project.bpm])
   useEffect(() => {
-    const t = setTimeout(() => saveProject(project), 300)
+    const t = setTimeout(() => saveProject(project, storeKey), 300)
     return () => clearTimeout(t)
   }, [project])
 
@@ -197,19 +206,19 @@ function Workspace({ onMenu, settings, updateSettings }: { onMenu: () => void; s
 
   return (
     <div className="win app">
-      <div className="ttl">Programa una canción — prototipo</div>
+      <div className="ttl">{lesson ? lesson.activity : 'Programa una canción — prototipo'}</div>
       <div className="toolbar">
         <button className="btn" onClick={onMenu}>← Menú</button>
         <button className={`btn ${mode === 'all' ? 'on' : ''}`} onClick={() => void start('all')}>{mode === 'all' ? 'Detener todo' : 'Reproducir todo'}</button>
         <button className="btn" onClick={finish}>Detener</button>
-        <button className={`btn ${loop ? 'on' : ''}`} aria-pressed={loop} onClick={toggleLoop}>Loop</button>
-        <label>Tempo <input className="sk num" type="number" min={40} max={240} value={project.bpm} onChange={(e) => setProject((p) => ({ ...p, bpm: Math.max(40, Math.min(240, Number(e.target.value) || 100)) }))} /> bpm</label>
-        <span className="seg" role="group" aria-label="Vista">
+        {features.loop && <button className={`btn ${loop ? 'on' : ''}`} aria-pressed={loop} onClick={toggleLoop}>Loop</button>}
+        {features.tempo && <label>Tempo <input className="sk num" type="number" min={40} max={240} value={project.bpm} onChange={(e) => setProject((p) => ({ ...p, bpm: Math.max(40, Math.min(240, Number(e.target.value) || 100)) }))} /> bpm</label>}
+        {features.views && <span className="seg" role="group" aria-label="Vista">
           <button className={`btn ${view === 'celdas' ? 'on' : ''}`} aria-pressed={view === 'celdas'} onClick={() => setView('celdas')}>Celdas</button>
           <button className={`btn ${view === 'arreglo' ? 'on' : ''}`} aria-pressed={view === 'arreglo'} onClick={() => setView('arreglo')}>Arreglo</button>
-        </span>
+        </span>}
         <OfflineChip state={offline.state} retry={offline.retry} />
-        <button className="btn push" onClick={() => setShowSettings(true)}>Configuración</button>
+        {features.settings ? <button className="btn push" onClick={() => setShowSettings(true)}>Configuración</button> : <span className="push" />}
       </div>
 
       {view === 'arreglo' ? (
@@ -221,12 +230,12 @@ function Workspace({ onMenu, settings, updateSettings }: { onMenu: () => void; s
       ) : (
         <>
       <div className="tabs" role="tablist" aria-label="Grupos de celdas">
-        {GROUPS.map((g) => (
+        {GROUPS.filter((g) => features.tabs.includes(g)).map((g) => (
           <button key={g} role="tab" aria-selected={group === g} className={`tab ${group === g ? 'sel' : ''}`} style={{ borderTopColor: group === g ? GROUP_COLOR[g] : undefined }} onClick={() => setGroup(g)}>
             <span className="swatch" style={{ background: GROUP_COLOR[g] }} />{GROUP_LABEL[g]} ({countOf(g)})
           </button>
         ))}
-        <button className="btn add" onClick={addCell}>+ Agregar celda de {GROUP_LABEL[group]}</button>
+        {features.addCell && <button className="btn add" onClick={addCell}>+ Agregar celda de {GROUP_LABEL[group]}</button>}
       </div>
 
       <div className="panel win">
@@ -236,7 +245,7 @@ function Workspace({ onMenu, settings, updateSettings }: { onMenu: () => void; s
             key={c.id} cell={c} result={results[c.id]} beat={localOf(c.id)} active={active[c.id] ?? []}
             showVars={settings.showVars} playing={mode === c.id}
             viz={vizResults[c.id]} unlocked={settings.unlocked} keyboard={c.id === labOwner}
-            onChange={(patch) => patchCell(c.id, patch)} onPlay={() => void start(c.id)} onDelete={() => deleteCell(c)} onFocus={() => setFocusId(c.id)}
+            onChange={(patch) => patchCell(c.id, patch)} onPlay={() => void start(c.id)} onDelete={() => deleteCell(c)} onFocus={() => setFocusId(c.id)} features={features}
             recording={{
               rec: recCell?.id === c.id ? recCell.state : null, busy: recCell !== null, backing, take: takes[c.id] ?? null,
               onBacking: setBacking, onRecord: () => void recordCell(c), onStop: () => stopRec(c), onAppend: () => appendTake(c),
@@ -261,15 +270,17 @@ function Workspace({ onMenu, settings, updateSettings }: { onMenu: () => void; s
               {BOARD_LABEL[current!.board]} · {SOUND_LABEL[current!.sound]} (celda «{current!.title}») — haz clic o usa el teclado del computador (número = nota, letra = tecla)
             </div>
             <span className="seg" role="group" aria-label="Instrumento de abajo">
-              {BOARDS.map((b) => <button key={b} className={`btn ${current!.board === b ? 'on' : ''}`} aria-pressed={current!.board === b} onClick={() => patchCell(current!.id, boardPatch(b))}>{BOARD_LABEL[b]}</button>)}
+              {features.board && BOARDS.map((b) => <button key={b} className={`btn ${current!.board === b ? 'on' : ''}`} aria-pressed={current!.board === b} onClick={() => patchCell(current!.id, boardPatch(b))}>{BOARD_LABEL[b]}</button>)}
             </span>
-            {' '}<label>Sonido <select className="sk" aria-label="Sonido del instrumento de abajo" value={current!.sound} onChange={(e) => patchCell(current!.id, { sound: e.target.value as Sound })}>{SOUNDS.map((x) => <option key={x} value={x}>{SOUND_LABEL[x]}</option>)}</select></label>
+            {' '}{features.sound && <label>Sonido <select className="sk" aria-label="Sonido del instrumento de abajo" value={current!.sound} onChange={(e) => patchCell(current!.id, { sound: e.target.value as Sound })}>{SOUNDS.map((x) => <option key={x} value={x}>{SOUND_LABEL[x]}</option>)}</select></label>}
             {current!.board === 'teclado'
               ? <Piano playing={soundingPitches} sound={current!.sound} />
               : <Fretboard kind={current!.board} sound={current!.sound} playing={soundingPitches} />}
           </>
         )}
       </div>}
+    {lesson && popup && <LessonPopup lesson={lesson} step={step} onStep={goStep} onClose={() => setPopup(false)} />}
+    {lesson && !popup && <RobotCorner onClick={() => setPopup(true)} />}
     {showSettings && <SettingsDialog settings={settings} onChange={updateSettings} onClose={() => setShowSettings(false)} />}
     </div>
   )
@@ -283,6 +294,7 @@ export default function App() {
   const [pantalla, setPantalla] = useState<Pantalla>({ kind: 'menu' })
   const menu = () => setPantalla({ kind: 'menu' })
   if (pantalla.kind === 'libre') return <Workspace onMenu={menu} settings={settings} updateSettings={updateSettings} />
+  if (pantalla.kind === 'clase' && LESSONS[pantalla.n]) return <Workspace key={pantalla.n} lesson={LESSONS[pantalla.n]} onMenu={menu} settings={settings} updateSettings={updateSettings} />
   if (pantalla.kind === 'clase') return <ClaseEnProceso n={pantalla.n} onBack={menu} />
   return <StartMenu onClase={(n) => setPantalla({ kind: 'clase', n })} onLibre={() => setPantalla({ kind: 'libre' })} />
 }

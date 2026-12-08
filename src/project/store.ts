@@ -98,9 +98,9 @@ for acorde in [Am, F, C, G]:
 
 const MISSING_FIELDS: Partial<Cell> = { view: 'editor', viz: '', octUp: 0, octDown: 0, startBar: 1, repeat: 1, sound: 'piano', board: 'teclado', kit: 'sintetica' }
 
-export function loadProject(): Project {
+export function loadProject(key: string = KEY, fallback: () => Project = defaultProject): Project {
   try {
-    const raw = localStorage.getItem(KEY)
+    const raw = localStorage.getItem(key)
     if (raw) {
       const p = JSON.parse(raw) as Project
       if (Array.isArray(p.cells) && p.cells.every((c) => typeof c.id === 'string' && typeof c.code === 'string')) {
@@ -109,9 +109,9 @@ export function loadProject(): Project {
       }
     }
   } catch { /* se usa el proyecto por defecto */ }
-  return defaultProject()
+  return fallback()
 }
 
-export function saveProject(p: Project) {
-  try { localStorage.setItem(KEY, JSON.stringify(p)) } catch { /* almacenamiento lleno o bloqueado */ }
+export function saveProject(p: Project, key: string = KEY) {
+  try { localStorage.setItem(key, JSON.stringify(p)) } catch { /* almacenamiento lleno o bloqueado */ }
 }
