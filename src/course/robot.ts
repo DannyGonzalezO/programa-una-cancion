@@ -6,7 +6,7 @@
 export interface RobotGif { archivo: string; peso: number } // peso: probabilidad relativa de salir
 
 export const ROBOT_GIFS: RobotGif[] = [
-  { archivo: 'mirando.gif', peso: 0.5 }, // el de los ojos: sale poco
+  { archivo: 'mirando.gif', peso: 3 }, // el de los ojos
   { archivo: 'cabeza.gif', peso: 3 },
   { archivo: 'caminando.gif', peso: 3 },
   { archivo: 'boombox.gif', peso: 3 },
