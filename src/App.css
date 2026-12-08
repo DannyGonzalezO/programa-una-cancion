@@ -193,3 +193,5 @@
 .tab{border:2px solid var(--edge);border-bottom:0;box-shadow:inset 2px 2px 0 var(--hi)}
 .menu-btn{padding:16px 18px;font-size:17px;text-transform:uppercase;letter-spacing:.06em;border-width:3px;box-shadow:inset 3px 3px 0 var(--hi),inset -3px -3px 0 var(--lo),5px 5px 0 var(--edge);margin-bottom:6px}
 .menu-btn:active:not(:disabled){transform:translate(4px,4px);box-shadow:inset 3px 3px 0 var(--lo),inset -3px -3px 0 var(--hi),1px 1px 0 var(--edge)}
+.piano-oct{display:flex;align-items:center;gap:10px;margin:4px 0}
+.btn:disabled{cursor:default}

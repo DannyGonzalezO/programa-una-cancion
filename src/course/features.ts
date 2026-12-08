@@ -24,7 +24,7 @@ export const FULL: Features = {
 
 /** Punto de partida de una clase: solo Reproducir, Detener, el nombre de la actividad, la pestaña Melodía (en modo Editor) y el instrumento virtual. */
 export const MINIMO: Features = {
-  loop: false, tempo: false, views: false, settings: false, addCell: false, deleteCell: false, editTitle: false,
+  loop: false, tempo: false, views: false, settings: true, addCell: false, deleteCell: false, editTitle: false,
   cellPlay: false, labMode: false, octaves: false, sound: false, board: false, tabs: ['melodia'],
 }
 
