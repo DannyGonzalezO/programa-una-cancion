@@ -182,3 +182,11 @@
 
 .piano-oct{display:flex;align-items:center;gap:10px;margin:4px 0}
 .btn:disabled{cursor:default}
+.spot{position:fixed;z-index:49;pointer-events:none;border:3px dashed var(--pink);box-shadow:0 0 0 9999px rgba(0,0,0,.55)}
+.dialog-backdrop.tour{background:transparent;pointer-events:none;padding:16px;z-index:50}
+.dialog-backdrop.tour-top{align-items:flex-start}
+.dialog-backdrop.tour-bottom{align-items:flex-end}
+.dialog-backdrop.tour .dialog{pointer-events:auto;width:min(520px,92vw)}
+.tour .lesson-body{padding:8px 14px}
+.tour .lesson-bot{width:80px}
+.tour .lesson-text h2{font-size:1.1em;margin-bottom:4px}
