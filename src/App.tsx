@@ -48,11 +48,13 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
   const [step, setStep] = useState(0)
   const [reached, setReached] = useState(0)
   const [popup, setPopup] = useState(!!lesson)
+  const [trabajando, setTrabajando] = useState(false) // el alumno está haciendo una actividad y el robot espera
   const features: Features = lesson ? featuresAt(lesson, reached) : FULL
   const goStep = (n: number) => {
     const code = lesson?.steps[n].code
     // al llegar por primera vez a un paso con código nuevo, se pone en la celda (si se vuelve atrás, no se pisa lo que escribió el alumno)
     if (n > reached && code !== undefined) setProject((p) => ({ ...p, cells: p.cells.map((x, i) => (i === 0 ? { ...x, code } : x)) }))
+    setTrabajando(false)
     setStep(n)
     setReached((r) => Math.max(r, n))
   }
@@ -285,8 +287,8 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
           </>
         )}
       </div>}
-    {lesson && popup && <LessonPopup code={project.cells[0]?.code ?? ''} voice={settings.robotVoice} lesson={lesson} step={step} onStep={goStep} onClose={() => setPopup(false)} />}
-    {lesson && !popup && <RobotCorner onClick={() => setPopup(true)} />}
+    {lesson && popup && <LessonPopup code={project.cells[0]?.code ?? ''} voice={settings.robotVoice} lesson={lesson} step={step} onStep={goStep} onClose={() => { setPopup(false); setTrabajando(false) }} onWork={() => { setPopup(false); setTrabajando(true) }} />}
+    {lesson && !popup && <RobotCorner trabajando={trabajando} onClick={() => { if (trabajando) goStep(step + 1); setPopup(true) }} />}
     {showSettings && <SettingsDialog settings={settings} onChange={updateSettings} onClose={() => setShowSettings(false)} />}
     </div>
   )

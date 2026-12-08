@@ -62,6 +62,7 @@ function Spotlight({ focus }: { focus: Focus }) {
 
 interface PopupProps {
   voice: boolean
+  onWork: () => void // el alumno empieza la actividad: la ventana se esconde y el robot queda esperando
   code: string // código actual de la celda (para revisar las actividades)
   lesson: Lesson
   step: number
@@ -70,15 +71,17 @@ interface PopupProps {
 }
 
 /** Ventana con las explicaciones del robot; se avanza y retrocede con las flechas. */
-export function LessonPopup({ lesson, step, onStep, onClose, voice, code }: PopupProps) {
+export function LessonPopup({ lesson, step, onStep, onClose, voice, code, onWork }: PopupProps) {
   const total = lesson.steps.length
   const s = lesson.steps[step]
-  const tw = useTypewriter(s.text, voice)
+  const spoken = s.task ? `${s.text}\nCuando termines, ¡presiona sobre mí!` : s.text
+  const tw = useTypewriter(spoken, voice)
   const last = step === total - 1
   const go = (d: number) => {
     const n = step + d
     if (n < 0) return
     if (n >= total) { onClose(); return }
+    if (d > 0 && s.task) { onWork(); return } // en una actividad, «siguiente» significa «a trabajar»
     onStep(n)
   }
   useEffect(() => {
@@ -118,7 +121,7 @@ export function LessonPopup({ lesson, step, onStep, onClose, voice, code }: Popu
         <div className="lesson-nav">
           <button className="btn" aria-label="Paso anterior" disabled={step === 0} onClick={() => go(-1)}>◀</button>
           <span aria-live="polite">Paso {step + 1} de {total}</span>
-          <button className="btn on" aria-label={last ? 'Terminar' : 'Paso siguiente'} onClick={() => go(1)}>{last ? 'Cerrar ✔' : '▶'}</button>
+          <button className="btn on" aria-label={last ? 'Terminar' : s.task ? 'Empezar la actividad' : 'Paso siguiente'} onClick={() => go(1)}>{last ? 'Cerrar ✔' : s.task ? '¡A trabajar! ▶' : '▶'}</button>
         </div>
       </section>
     </div>
@@ -127,11 +130,11 @@ export function LessonPopup({ lesson, step, onStep, onClose, voice, code }: Popu
 }
 
 /** El robot en una esquina; al hacerle clic vuelve a aparecer la ventana con las instrucciones. */
-export function RobotCorner({ onClick }: { onClick: () => void }) {
+export function RobotCorner({ onClick, trabajando }: { onClick: () => void; trabajando: boolean }) {
   return (
-    <button className="bot-corner" onClick={onClick} aria-label="Abrir las instrucciones del robot" title="Haz clic para ver las instrucciones">
+    <button className="bot-corner" onClick={onClick} aria-label={trabajando ? 'Terminé la actividad' : 'Abrir las instrucciones del robot'} title={trabajando ? 'Haz clic cuando termines la actividad' : 'Haz clic para ver las instrucciones'}>
       <Robot size={72} />
-      <span className="bot-hint">¿Ayuda?</span>
+      <span className="bot-hint">{trabajando ? '¡Presióname cuando termines!' : '¿Ayuda?'}</span>
     </button>
   )
 }

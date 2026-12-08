@@ -50,7 +50,7 @@ export const LESSONS: Record<number, Lesson> = {
     steps: [
       {
         title: '¡Bienvenida!',
-        text: '¡Hola! Soy Beep, tu robot guía. ¡Te doy la bienvenida al curso «Programa una canción»!\nAquí vas a hacer música escribiendo código.',
+        text: '¡Hola! Soy Bot Lennon, tu robot guía. ¡Te doy la bienvenida al curso «Programa una canción»!\nAquí vas a hacer música escribiendo código.',
       },
       {
         title: 'Clase 1',
