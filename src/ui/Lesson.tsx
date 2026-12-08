@@ -6,7 +6,7 @@ import { Robot } from './Robot'
 
 const CHAR_MS = 20 // velocidad con que aparece el texto
 
-/** El texto aparece letra a letra; con `voice` suena un pitido cada dos letras. */
+/** El texto aparece letra a letra; con `voice` suena una sílaba cada 3 letras. */
 function useTypewriter(text: string, voice: boolean) {
   const [n, setN] = useState(0)
   const timer = useRef<ReturnType<typeof setInterval> | null>(null)
@@ -15,11 +15,15 @@ function useTypewriter(text: string, voice: boolean) {
     if (instant) { setN(text.length); return }
     setN(0)
     let i = 0
+    let letters = 0
     const t = setInterval(() => {
       i++
       setN(i)
       const c = text[i - 1]
-      if (voice && c && /[\p{L}\p{N}]/u.test(c) && i % 2 === 0) blip()
+      if (c && /[\p{L}\p{N}]/u.test(c)) {
+        letters++
+        if (voice && letters % 3 === 1) blip() // una «sílaba» al empezar cada palabra y luego cada 3 letras
+      } else letters = 0
       if (i >= text.length) clearInterval(t)
     }, CHAR_MS)
     timer.current = t
