@@ -1,7 +1,32 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { FEATURE_LABEL, type Features } from '../course/features'
 import type { Focus, Lesson } from '../course/lessons'
+import { blip } from '../engine/voice'
 import { Robot } from './Robot'
+
+const CHAR_MS = 32 // velocidad con que aparece el texto
+
+/** El texto aparece letra a letra; con `voice` suena un pitido cada dos letras. */
+function useTypewriter(text: string, voice: boolean) {
+  const [n, setN] = useState(0)
+  const timer = useRef<ReturnType<typeof setInterval> | null>(null)
+  useEffect(() => {
+    const instant = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (instant) { setN(text.length); return }
+    setN(0)
+    let i = 0
+    const t = setInterval(() => {
+      i++
+      setN(i)
+      const c = text[i - 1]
+      if (voice && c && /[\p{L}\p{N}]/u.test(c) && i % 2 === 0) blip()
+      if (i >= text.length) clearInterval(t)
+    }, CHAR_MS)
+    timer.current = t
+    return () => clearInterval(t)
+  }, [text, voice])
+  return { shown: text.slice(0, n), rest: text.slice(n), done: n >= text.length, skip: () => { if (timer.current) clearInterval(timer.current); setN(text.length) } }
+}
 
 const SELECTOR: Record<Focus, string> = {
   codigo: '.editor',
@@ -31,6 +56,7 @@ function Spotlight({ focus }: { focus: Focus }) {
 }
 
 interface PopupProps {
+  voice: boolean
   lesson: Lesson
   step: number
   onStep: (n: number) => void
@@ -38,9 +64,10 @@ interface PopupProps {
 }
 
 /** Ventana con las explicaciones del robot; se avanza y retrocede con las flechas. */
-export function LessonPopup({ lesson, step, onStep, onClose }: PopupProps) {
+export function LessonPopup({ lesson, step, onStep, onClose, voice }: PopupProps) {
   const total = lesson.steps.length
   const s = lesson.steps[step]
+  const tw = useTypewriter(s.text, voice)
   const last = step === total - 1
   const go = (d: number) => {
     const n = step + d
@@ -75,8 +102,8 @@ export function LessonPopup({ lesson, step, onStep, onClose }: PopupProps) {
           <div className="lesson-bot"><Robot size={focus ? 70 : 110} /></div>
           <div className="lesson-text">
             <h2>{s.title}</h2>
-            <p>{s.text}</p>
-            {unlocked.length > 0 && <p className="lesson-unlock" role="status">🔓 Desbloqueaste: {unlocked.join(', ')}.</p>}
+            <p onClick={tw.skip} title={tw.done ? undefined : 'Clic para ver todo el texto'}>{tw.shown}<span style={{ visibility: 'hidden' }}>{tw.rest}</span></p>
+            {tw.done && unlocked.length > 0 && <p className="lesson-unlock" role="status">🔓 Desbloqueaste: {unlocked.join(', ')}.</p>}
           </div>
         </div>
         <div className="lesson-nav">

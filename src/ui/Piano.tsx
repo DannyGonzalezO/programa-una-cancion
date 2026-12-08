@@ -42,11 +42,17 @@ export function Piano({ playing, colorOf, sound = 'piano', keyboard = true }: Pr
     setDown(new Set(held.current))
   }, [sound])
 
+  const move = useCallback((d: number) => {
+    for (const n of [...held.current]) release(n) // no dejar notas colgadas al cambiar de octava
+    setShift((s) => Math.max(-MAX_SHIFT, Math.min(MAX_SHIFT, s + d)))
+  }, [release])
+
   useEffect(() => {
     if (!keyboard) return
     const typing = (t: EventTarget | null) => t instanceof HTMLElement && ['TEXTAREA', 'INPUT'].includes(t.tagName)
     const kd = (e: KeyboardEvent) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return
+      if (e.code === 'ArrowUp' || e.code === 'ArrowDown') { e.preventDefault(); move(e.code === 'ArrowUp' ? 1 : -1); return }
       const base = KEYMAP[e.code]
       if (base === undefined) return
       const n = base + 12 * shift
@@ -62,7 +68,7 @@ export function Piano({ playing, colorOf, sound = 'piano', keyboard = true }: Pr
     window.addEventListener('keydown', kd)
     window.addEventListener('keyup', ku)
     return () => { window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku) }
-  }, [press, release, keyboard, shift])
+  }, [press, release, keyboard, shift, move])
 
   const whites: number[] = []
   for (let n = FIRST; n <= LAST; n++) if (WHITE_PCS.includes(n % 12)) whites.push(n)
@@ -84,16 +90,11 @@ export function Piano({ playing, colorOf, sound = 'piano', keyboard = true }: Pr
     <span className="plabel"><b>{n}</b>{CHAR_OF[n - 12 * shift] ? <i>{CHAR_OF[n - 12 * shift]}</i> : null}</span>
   )
 
-  const move = (d: number) => {
-    for (const n of [...held.current]) release(n) // no dejar notas colgadas al cambiar de octava
-    setShift((s) => Math.max(-MAX_SHIFT, Math.min(MAX_SHIFT, s + d)))
-  }
-
   return (
     <>
     <div className="piano-oct" role="group" aria-label="Octava del piano">
       <button className="btn small" aria-label="Bajar una octava" disabled={shift <= -MAX_SHIFT} onClick={() => move(-1)}>◀ Octava</button>
-      <span aria-live="polite">Notas {FIRST} a {LAST}{shift !== 0 ? ` (${shift > 0 ? '+' : ''}${shift})` : ''}</span>
+      <span aria-live="polite">Notas {FIRST} a {LAST} (flechas ↑ ↓){shift !== 0 ? ` (${shift > 0 ? '+' : ''}${shift})` : ''}</span>
       <button className="btn small" aria-label="Subir una octava" disabled={shift >= MAX_SHIFT} onClick={() => move(1)}>Octava ▶</button>
     </div>
     <div className="piano" role="group" aria-label="Piano interactivo (clic o teclado del computador)">

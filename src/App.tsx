@@ -279,7 +279,7 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
           </>
         )}
       </div>}
-    {lesson && popup && <LessonPopup lesson={lesson} step={step} onStep={goStep} onClose={() => setPopup(false)} />}
+    {lesson && popup && <LessonPopup voice={settings.robotVoice} lesson={lesson} step={step} onStep={goStep} onClose={() => setPopup(false)} />}
     {lesson && !popup && <RobotCorner onClick={() => setPopup(true)} />}
     {showSettings && <SettingsDialog settings={settings} onChange={updateSettings} onClose={() => setShowSettings(false)} />}
     </div>

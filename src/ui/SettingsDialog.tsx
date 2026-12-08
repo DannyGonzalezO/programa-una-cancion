@@ -21,6 +21,7 @@ export function SettingsDialog({ settings, onChange, onClose }: Props) {
       <section className="win dialog" role="dialog" aria-label="Configuración" onClick={(e) => e.stopPropagation()}>
         <div className="ttl cell-ttl"><span className="grow">Configuración</span><button className="cb" aria-label="Cerrar" onClick={onClose}>×</button></div>
         <div className="dialog-body">
+          <label><input type="checkbox" checked={settings.robotVoice} onChange={(e) => onChange({ robotVoice: e.target.checked })} /> Voz del robot (pitidos mientras habla)</label>
           <label><input type="checkbox" checked={settings.showVars} onChange={(e) => onChange({ showVars: e.target.checked })} /> Mostrar nombres de variables en el piano roll</label>
           <div className="gb">
             <label>Fuente del texto <select className="sk" aria-label="Fuente del texto" value={settings.uiFont} onChange={(e) => onChange({ uiFont: e.target.value })}>{UI_FONTS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}</select></label>
