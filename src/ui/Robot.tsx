@@ -17,10 +17,29 @@ function useAnim(every = 4500) {
   return i
 }
 
+/** Elige un GIF según su peso, sin repetir el anterior. */
+function useGif(every = 4500) {
+  const [i, setI] = useState(() => pick(-1))
+  useEffect(() => {
+    if (ROBOT_GIFS.length === 0) return
+    const t = setInterval(() => setI((p) => pick(p)), every)
+    return () => clearInterval(t)
+  }, [every])
+  return i
+}
+
+function pick(prev: number) {
+  const opts = ROBOT_GIFS.map((g, k) => ({ k, w: k === prev ? 0 : g.peso }))
+  let r = Math.random() * opts.reduce((a, o) => a + o.w, 0)
+  for (const o of opts) { r -= o.w; if (r < 0 && o.w > 0) return o.k }
+  return 0
+}
+
 export function Robot({ size = 96 }: { size?: number }) {
   const i = useAnim()
+  const g = useGif()
   if (ROBOT_GIFS.length > 0) {
-    const src = ROBOT_GIFS[i % ROBOT_GIFS.length]
+    const src = ROBOT_GIFS[g]?.archivo ?? ROBOT_GIFS[0].archivo
     return <img className="bot-img" src={`${import.meta.env.BASE_URL}robot/${src}`} height={Math.round(size * 1.5)} alt="" />
   }
   return (
