@@ -64,11 +64,12 @@ export function CellView({ cell, result, beat, active, showVars, playing, viz, u
         <LabView cell={cell} result={result} viz={viz} beat={beat} active={active} showVars={showVars} unlocked={unlocked} keyboard={keyboard} color={color} onViz={(script) => onChange({ viz: script })} onBoard={(board: Board) => onChange(boardPatch(board))} onSound={(sound: Sound) => onChange({ sound })} onKit={(kit) => onChange({ kit })} recording={recording} />
       ) : (
       <div className="cols">
-        <CodeEditor code={cell.code} onChange={(code) => onChange({ code })} activeLines={activeLines} errorLine={result?.error?.line ?? null} label={`Código de ${cell.title}`} />
-        <div className="roll-wrap">
+        {features.editor && <CodeEditor code={cell.code} onChange={(code) => onChange({ code })} activeLines={activeLines} errorLine={result?.error?.line ?? null} label={`Código de ${cell.title}`} />}
+        {features.roll && <div className="roll-wrap">
           <PianoRoll events={result?.events ?? []} totalBeats={result?.totalBeats ?? 4} beat={beat} active={active} showVars={showVars} octUp={cell.octUp} octDown={cell.octDown} drum={drum} color={color} />
           {result?.error && <div className="error">{result.error.type}: {result.error.message}{result.error.line ? ` (línea ${result.error.line})` : ''}</div>}
-        </div>
+        </div>}
+        {!features.editor && !features.roll && <div className="empty">Aquí irá tu código…</div>}
       </div>
       )}
     </section>

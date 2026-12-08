@@ -190,3 +190,5 @@
 .tour .lesson-body{padding:8px 14px}
 .tour .lesson-bot{width:80px}
 .tour .lesson-text h2{font-size:1.1em;margin-bottom:4px}
+.lesson-task{background:#fff;border:2px dashed var(--edge);padding:5px 8px}
+.lesson-task.ok{background:var(--green,#00B76C);border-style:solid;font-weight:bold}

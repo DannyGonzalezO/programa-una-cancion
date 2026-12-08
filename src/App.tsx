@@ -44,13 +44,18 @@ function OfflineChip({ state, retry }: { state: OfflineState; retry: () => void 
 type Mode = 'all' | string // 'all' = todo el proyecto; otro valor = id de una celda en solitario
 
 function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () => void; settings: Settings; updateSettings: (patch: Partial<Settings>) => void; lesson?: Lesson }) {
-  const storeKey = lesson ? `ptm.clase${lesson.n}.v1` : undefined
-  const [project, setProject] = useState<Project>(() => loadProject(storeKey, lesson?.project))
+    const [project, setProject] = useState<Project>(() => (lesson ? lesson.project() : loadProject()))
   const [step, setStep] = useState(0)
   const [reached, setReached] = useState(0)
   const [popup, setPopup] = useState(!!lesson)
   const features: Features = lesson ? featuresAt(lesson, reached) : FULL
-  const goStep = (n: number) => { setStep(n); setReached((r) => Math.max(r, n)) }
+  const goStep = (n: number) => {
+    const code = lesson?.steps[n].code
+    // al llegar por primera vez a un paso con código nuevo, se pone en la celda (si se vuelve atrás, no se pisa lo que escribió el alumno)
+    if (n > reached && code !== undefined) setProject((p) => ({ ...p, cells: p.cells.map((x, i) => (i === 0 ? { ...x, code } : x)) }))
+    setStep(n)
+    setReached((r) => Math.max(r, n))
+  }
   const [results, setResults] = useState<Record<string, CellResult>>({})
   const [view, setView] = useState<'celdas' | 'arreglo'>('celdas')
   const [group, setGroup] = useState<Group>('melodia')
@@ -130,10 +135,11 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
   const kitsKey = project.cells.map((c) => c.kit).join()
   useEffect(() => { project.cells.forEach((c) => c.group === 'ritmo' && preloadKit(c.kit)) }, [kitsKey])
   // al volver al menú: se detiene el sonido y se guarda el proyecto
-  useEffect(() => () => { stop(); stopRecording(); saveProject(projectRef.current, storeKey) }, [])
+  useEffect(() => () => { stop(); stopRecording(); !lesson && saveProject(projectRef.current) }, [])
   useEffect(() => { setBpm(project.bpm) }, [project.bpm])
   useEffect(() => {
-    const t = setTimeout(() => saveProject(project, storeKey), 300)
+    if (lesson) return // el avance de una clase no se guarda: se empieza de cero
+    const t = setTimeout(() => saveProject(project), 300)
     return () => clearTimeout(t)
   }, [project])
 
@@ -257,7 +263,7 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
         </>
       )}
 
-      {view === 'celdas' && labOwner === null && (group === 'ritmo' || current) && <div className="piano-wrap">
+      {view === 'celdas' && labOwner === null && (group === 'ritmo' || current) && features.instrument && <div className="piano-wrap">
         {group === 'ritmo' ? (
           <>
             <div className="piano-title">Batería — haz clic o usa el teclado del computador (número = sonido para playNote, letra = tecla)</div>
@@ -279,7 +285,7 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
           </>
         )}
       </div>}
-    {lesson && popup && <LessonPopup voice={settings.robotVoice} lesson={lesson} step={step} onStep={goStep} onClose={() => setPopup(false)} />}
+    {lesson && popup && <LessonPopup code={project.cells[0]?.code ?? ''} voice={settings.robotVoice} lesson={lesson} step={step} onStep={goStep} onClose={() => setPopup(false)} />}
     {lesson && !popup && <RobotCorner onClick={() => setPopup(true)} />}
     {showSettings && <SettingsDialog settings={settings} onChange={updateSettings} onClose={() => setShowSettings(false)} />}
     </div>

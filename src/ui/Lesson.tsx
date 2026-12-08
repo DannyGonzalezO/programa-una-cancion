@@ -38,6 +38,7 @@ const SELECTOR: Record<Focus, string> = {
   instrumento: '.piano-wrap',
   reproducir: '.toolbar',
   nombre: '.ttl',
+  'celda-barra': '.cell .toolbar',
 }
 
 /** Oscurece todo menos la parte destacada, que sigue usable. */
@@ -61,6 +62,7 @@ function Spotlight({ focus }: { focus: Focus }) {
 
 interface PopupProps {
   voice: boolean
+  code: string // código actual de la celda (para revisar las actividades)
   lesson: Lesson
   step: number
   onStep: (n: number) => void
@@ -68,7 +70,7 @@ interface PopupProps {
 }
 
 /** Ventana con las explicaciones del robot; se avanza y retrocede con las flechas. */
-export function LessonPopup({ lesson, step, onStep, onClose, voice }: PopupProps) {
+export function LessonPopup({ lesson, step, onStep, onClose, voice, code }: PopupProps) {
   const total = lesson.steps.length
   const s = lesson.steps[step]
   const tw = useTypewriter(s.text, voice)
@@ -81,6 +83,8 @@ export function LessonPopup({ lesson, step, onStep, onClose, voice }: PopupProps
   }
   useEffect(() => {
     const kd = (e: KeyboardEvent) => {
+      const t = e.target
+      if (t instanceof HTMLElement && ['TEXTAREA', 'INPUT', 'SELECT'].includes(t.tagName)) return // escribiendo en la celda: las flechas son del cursor
       if (e.code === 'ArrowRight') go(1)
       else if (e.code === 'ArrowLeft') go(-1)
       else if (e.code === 'Escape') onClose()
@@ -88,7 +92,7 @@ export function LessonPopup({ lesson, step, onStep, onClose, voice }: PopupProps
     window.addEventListener('keydown', kd)
     return () => window.removeEventListener('keydown', kd)
   })
-  const unlocked = s.unlock ? (Object.keys(s.unlock) as (keyof Features)[]).filter((k) => k !== 'tabs' && s.unlock![k]).map((k) => FEATURE_LABEL[k as keyof typeof FEATURE_LABEL]) : []
+  const unlocked = s.unlock ? (Object.keys(s.unlock) as (keyof Features)[]).filter((k) => k !== 'tabs' && s.unlock![k]).map((k) => FEATURE_LABEL[k as keyof typeof FEATURE_LABEL]).filter((x): x is string => !!x) : []
   const focus = s.focus
   const [below, setBelow] = useState(false) // la ventana va abajo si lo destacado está arriba
   useEffect(() => {
@@ -107,13 +111,14 @@ export function LessonPopup({ lesson, step, onStep, onClose, voice }: PopupProps
           <div className="lesson-text">
             <h2>{s.title}</h2>
             <p onClick={tw.skip} title={tw.done ? undefined : 'Clic para ver todo el texto'}>{tw.shown}<span style={{ visibility: 'hidden' }}>{tw.rest}</span></p>
+            {s.task && <p className={`lesson-task ${s.task.check(code) ? 'ok' : ''}`} role="status">{s.task.check(code) ? '✔ ¡Lo lograste!' : `🎯 Actividad: ${s.task.goal}`}</p>}
             {tw.done && unlocked.length > 0 && <p className="lesson-unlock" role="status">🔓 Desbloqueaste: {unlocked.join(', ')}.</p>}
           </div>
         </div>
         <div className="lesson-nav">
           <button className="btn" aria-label="Paso anterior" disabled={step === 0} onClick={() => go(-1)}>◀</button>
           <span aria-live="polite">Paso {step + 1} de {total}</span>
-          <button className="btn on" aria-label={last ? 'Terminar' : 'Paso siguiente'} onClick={() => go(1)}>{last ? 'Empezar ✔' : '▶'}</button>
+          <button className="btn on" aria-label={last ? 'Terminar' : 'Paso siguiente'} onClick={() => go(1)}>{last ? 'Cerrar ✔' : '▶'}</button>
         </div>
       </section>
     </div>
