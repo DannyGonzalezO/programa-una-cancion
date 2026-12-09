@@ -54,7 +54,7 @@ export function CellView({ cell, result, beat, active, showVars, playing, viz, u
         {drum && features.sound && <label>Kit <select className="sk" aria-label="Kit de la celda" value={cell.kit} onChange={(e) => onChange({ kit: e.target.value as Kit })}>{KITS.map((k) => <option key={k} value={k}>{KIT_LABEL[k]}</option>)}</select></label>}
         {!drum && (
           <>
-            {features.sound && <label>Sonido <select className="sk" aria-label="Sonido de la celda" value={cell.sound} onChange={(e) => onChange({ sound: e.target.value as Sound })}>{SOUNDS.map((s) => <option key={s} value={s}>{SOUND_LABEL[s]}</option>)}</select></label>}
+            {features.sound && <label>Sonido <select className="sk" aria-label="Sonido de la celda" value={cell.sound} onChange={(e) => onChange({ sound: e.target.value as Sound })}>{SOUNDS.filter((s) => features.sounds.includes(s)).map((s) => <option key={s} value={s}>{SOUND_LABEL[s]}</option>)}</select></label>}
             {features.octaves && <><span>Octavas arriba <button className="btn sq" aria-label="Quitar una octava arriba" onClick={() => step('octUp', -1)}>−</button> {cell.octUp} <button className="btn sq" aria-label="Sumar una octava arriba" onClick={() => step('octUp', 1)}>+</button></span>
             <span>abajo <button className="btn sq" aria-label="Quitar una octava abajo" onClick={() => step('octDown', -1)}>−</button> {cell.octDown} <button className="btn sq" aria-label="Sumar una octava abajo" onClick={() => step('octDown', 1)}>+</button></span></>}
           </>

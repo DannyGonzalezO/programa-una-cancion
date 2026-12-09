@@ -1,4 +1,4 @@
-import type { Group } from '../project/types'
+import { SOUNDS, type Group, type Sound } from '../project/types'
 
 /** Partes de la interfaz que el curso va desbloqueando. En Modo Libre está todo disponible. */
 export interface Features {
@@ -17,22 +17,23 @@ export interface Features {
   editor: boolean // la celda de código
   roll: boolean // el piano roll
   instrument: boolean // el instrumento virtual de abajo
+  sounds: Sound[] // sonidos que se pueden elegir
   tabs: Group[] // pestañas visibles
 }
 
 export const FULL: Features = {
   loop: true, tempo: true, views: true, settings: true, addCell: true, deleteCell: true, editTitle: true,
-  cellPlay: true, labMode: true, octaves: true, sound: true, board: true, editor: true, roll: true, instrument: true, tabs: ['melodia', 'armonia', 'ritmo'],
+  cellPlay: true, labMode: true, octaves: true, sound: true, board: true, editor: true, roll: true, instrument: true, sounds: [...SOUNDS], tabs: ['melodia', 'armonia', 'ritmo'],
 }
 
 /** Punto de partida de una clase: solo Reproducir todo, Detener, el nombre de la actividad y la pestaña Melodía; el resto lo va mostrando el robot. */
 export const MINIMO: Features = {
   loop: false, tempo: false, views: false, settings: true, addCell: false, deleteCell: false, editTitle: false,
-  cellPlay: false, labMode: false, octaves: false, sound: false, board: false, editor: false, roll: false, instrument: false, tabs: ['melodia'],
+  cellPlay: false, labMode: false, octaves: false, sound: false, board: false, editor: false, roll: false, instrument: false, sounds: ['piano', 'pianoclasico', 'synth'], tabs: ['melodia'],
 }
 
 /** Nombre de cada parte, para avisar «se desbloqueó…» en el cuadro del robot. */
-export const FEATURE_LABEL: Partial<Record<keyof Omit<Features, 'tabs'>, string>> = {
+export const FEATURE_LABEL: Partial<Record<keyof Omit<Features, 'tabs' | 'sounds'>, string>> = {
   loop: 'el botón Loop', tempo: 'el control de tempo', views: 'la vista Arreglo', settings: 'Configuración', addCell: 'agregar celdas',
   deleteCell: 'eliminar celdas', editTitle: 'cambiar el nombre de la celda', cellPlay: 'Reproducir celda', labMode: 'el Laboratorio',
   octaves: 'las octavas', sound: 'elegir el sonido', board: 'elegir el instrumento (teclado, guitarra, bajo)',

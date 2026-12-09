@@ -50,10 +50,14 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
   const [popup, setPopup] = useState(!!lesson)
   const [trabajando, setTrabajando] = useState(false) // el alumno está haciendo una actividad y el robot espera
   const features: Features = lesson ? featuresAt(lesson, reached) : FULL
+  const snaps = useRef<Record<number, string>>({}) // código de la celda tal como quedó al salir de cada paso
   const goStep = (n: number) => {
-    const code = lesson?.steps[n].code
-    // al llegar por primera vez a un paso con código nuevo, se pone en la celda (si se vuelve atrás, no se pisa lo que escribió el alumno)
-    if (n > reached && code !== undefined) setProject((p) => ({ ...p, cells: p.cells.map((x, i) => (i === 0 ? { ...x, code } : x)) }))
+    if (lesson) {
+      snaps.current[step] = projectRef.current.cells[0]?.code ?? ''
+      // al volver a un paso se recupera el código que había al salir de él; la primera vez se pone el código del paso (si lo tiene)
+      const code = snaps.current[n] ?? lesson.steps[n].code
+      if (code !== undefined) setProject((p) => ({ ...p, cells: p.cells.map((x, i) => (i === 0 ? { ...x, code } : x)) }))
+    }
     setTrabajando(false)
     setStep(n)
     setReached((r) => Math.max(r, n))
@@ -280,7 +284,7 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
             <span className="seg" role="group" aria-label="Instrumento de abajo">
               {features.board && BOARDS.map((b) => <button key={b} className={`btn ${current!.board === b ? 'on' : ''}`} aria-pressed={current!.board === b} onClick={() => patchCell(current!.id, boardPatch(b))}>{BOARD_LABEL[b]}</button>)}
             </span>
-            {' '}{features.sound && <label>Sonido <select className="sk" aria-label="Sonido del instrumento de abajo" value={current!.sound} onChange={(e) => patchCell(current!.id, { sound: e.target.value as Sound })}>{SOUNDS.map((x) => <option key={x} value={x}>{SOUND_LABEL[x]}</option>)}</select></label>}
+            {' '}{features.sound && <label>Sonido <select className="sk" aria-label="Sonido del instrumento de abajo" value={current!.sound} onChange={(e) => patchCell(current!.id, { sound: e.target.value as Sound })}>{SOUNDS.filter((x) => features.sounds.includes(x)).map((x) => <option key={x} value={x}>{SOUND_LABEL[x]}</option>)}</select></label>}
             {current!.board === 'teclado'
               ? <Piano playing={soundingPitches} sound={current!.sound} />
               : <Fretboard kind={current!.board} sound={current!.sound} playing={soundingPitches} />}
