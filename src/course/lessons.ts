@@ -28,6 +28,8 @@ const notes = (code: string) => count(code, /^\s*playNote\(/gm)
 const firstArgs = (code: string) => [...code.matchAll(/playNote\(\s*([^,)]+?)\s*,\s*([^)]+?)\s*\)/g)].map((m) => [m[1], m[2]])
 const numVars = (code: string) => count(code, /^\s*[A-Za-z_]\w*\s*=\s*\d+(\.\d+)?\s*(#.*)?$/gm)
 
+const valor = (code: string, nombre: string) => code.match(new RegExp(`^\\s*${nombre}\\s*=\\s*([\\d.]+)`, 'm'))?.[1]
+
 const EJ_SECUENCIA = '# Una melodía simple\nplayNote(60, 1)\nplayNote(62, 1)\nplayNote(64, 1)\nplayNote(60, 1)\n'
 const EJ_VARIABLES = '# Ahora con variables\ndo = 60\nre = 62\nmi = 64\n\nplayNote(do, 1)\nplayNote(re, 1)\nplayNote(mi, 1)\nplayNote(do, 1)\n'
 const EJ_DURACION = '# Cambia las duraciones usando variables\ndo = 60\nmi = 64\nsol = 67\n\nplayNote(do, 1)\nplayNote(mi, 1)\nplayNote(sol, 2)\n'
@@ -137,6 +139,7 @@ export const LESSONS: Record<number, Lesson> = {
         text: 'Mira cómo se ve todo junto: «Estrellita, ¿dónde estás?» con variables para las notas y para las duraciones. ¡Reprodúcela! Y cambia «corta» o «larga» para ver cómo cambia toda la canción.',
         focus: 'codigo',
         code: EJ_ESTRELLITA,
+        task: { goal: 'Cambia el valor de «corta» o «larga» y reproduce', check: (c) => { const k = valor(c, 'corta'), l = valor(c, 'larga'); return k !== undefined && l !== undefined && (k !== '1' || l !== '2') } },
       },
       {
         title: 'Actividad final: ¡tu melodía!',
