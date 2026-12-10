@@ -24,19 +24,19 @@ export interface Lesson {
 
 // ---- revisiones simples de las actividades (miran el texto del código) ----
 const count = (code: string, re: RegExp) => (code.match(re) ?? []).length
-const notes = (code: string) => count(code, /^\s*playNote\(/gm)
-const firstArgs = (code: string) => [...code.matchAll(/playNote\(\s*([^,)]+?)\s*,\s*([^)]+?)\s*\)/g)].map((m) => [m[1], m[2]])
+const notes = (code: string) => count(code, /^\s*play(?:Note)?\(/gm)
+const firstArgs = (code: string) => [...code.matchAll(/play(?:Note)?\(\s*([^,)]+?)\s*,\s*([^)]+?)\s*\)/g)].map((m) => [m[1], m[2]])
 const numVars = (code: string) => count(code, /^\s*[A-Za-z_]\w*\s*=\s*\d+(\.\d+)?\s*(#.*)?$/gm)
 
 const valor = (code: string, nombre: string) => code.match(new RegExp(`^\\s*${nombre}\\s*=\\s*([\\d.]+)`, 'm'))?.[1]
 
-const EJ_SECUENCIA = '# Una melodía simple\nplayNote(60, 1)\nplayNote(62, 1)\nplayNote(64, 1)\nplayNote(60, 1)\n'
-const EJ_VARIABLES = '# Ahora con variables\ndo = 60\nre = 62\nmi = 64\n\nplayNote(do, 1)\nplayNote(re, 1)\nplayNote(mi, 1)\nplayNote(do, 1)\n'
-const EJ_DURACION = '# Cambia las duraciones usando variables\ndo = 60\nmi = 64\nsol = 67\n\nplayNote(do, 1)\nplayNote(mi, 1)\nplayNote(sol, 2)\n'
+const EJ_SECUENCIA = '# Una melodía simple\nplay(60, 1)\nplay(62, 1)\nplay(64, 1)\nplay(60, 1)\n'
+const EJ_VARIABLES = '# Ahora con variables\ndo = 60\nre = 62\nmi = 64\n\nplay(do, 1)\nplay(re, 1)\nplay(mi, 1)\nplay(do, 1)\n'
+const EJ_DURACION = '# Cambia las duraciones usando variables\ndo = 60\nmi = 64\nsol = 67\n\nplay(do, 1)\nplay(mi, 1)\nplay(sol, 2)\n'
 const EJ_ESTRELLITA =
   '# Estrellita, ¿dónde estás?\ndo = 60\nre = 62\nmi = 64\nfa = 65\nsol = 67\nla = 69\ncorta = 1\nlarga = 2\n\n' +
-  'playNote(do, corta)\nplayNote(do, corta)\nplayNote(sol, corta)\nplayNote(sol, corta)\nplayNote(la, corta)\nplayNote(la, corta)\nplayNote(sol, larga)\n' +
-  'playNote(fa, corta)\nplayNote(fa, corta)\nplayNote(mi, corta)\nplayNote(mi, corta)\nplayNote(re, corta)\nplayNote(re, corta)\nplayNote(do, larga)\n'
+  'play(do, corta)\nplay(do, corta)\nplay(sol, corta)\nplay(sol, corta)\nplay(la, corta)\nplay(la, corta)\nplay(sol, larga)\n' +
+  'play(fa, corta)\nplay(fa, corta)\nplay(mi, corta)\nplay(mi, corta)\nplay(re, corta)\nplay(re, corta)\nplay(do, larga)\n'
 
 // TEXTOS PROVISORIOS: sirven para probar la dinámica; se van a refinar.
 export const LESSONS: Record<number, Lesson> = {
@@ -47,7 +47,7 @@ export const LESSONS: Record<number, Lesson> = {
     base: MINIMO,
     project: () => ({
       bpm: 100,
-      cells: [newCell('melodia', 1, { title: 'Mis primeras notas', code: 'playNote(60, 1)\n' })],
+      cells: [newCell('melodia', 1, { title: 'Mis primeras notas', code: 'play(60, 1)\n' })],
     }),
     steps: [
       {
@@ -84,21 +84,21 @@ export const LESSONS: Record<number, Lesson> = {
       },
       {
         title: 'Actividad 1: los tonos',
-        text: 'La línea playNote(60, 1) toca una nota. El primer número, el 60, es el tono: qué tan grave o aguda es.\n¡Cámbialo por otro número entre 48 y 84 y vuelve a reproducir!',
+        text: 'La línea play(60, 1) toca una nota. El primer número, el 60, es el tono: qué tan grave o aguda es.\n¡Cámbialo por otro número entre 48 y 84 y vuelve a reproducir!',
         focus: 'codigo',
-        code: 'playNote(60, 1)\n',
+        code: 'play(60, 1)\n',
         task: { goal: 'Cambia el 60 por otro tono', check: (c) => firstArgs(c).some(([n]) => /^\d+$/.test(n) && n !== '60') },
       },
       {
         title: 'Actividad 2: la duración',
         text: 'El segundo número, el 1, es la duración: cuántos tiempos suena la nota.\nCámbialo por 2, por 0.5, o por lo que quieras. ¿Qué pasa con el bloque del piano roll?',
         focus: 'codigo',
-        code: 'playNote(60, 1)\n',
+        code: 'play(60, 1)\n',
         task: { goal: 'Cambia la duración (el segundo número)', check: (c) => firstArgs(c).some(([, d]) => /^\d+(\.\d+)?$/.test(d) && d !== '1') },
       },
       {
         title: 'Una melodía',
-        text: 'Si escribes varias líneas playNote, suenan una después de otra, de arriba hacia abajo. Así se arma una melodía.\nEste ejemplo toca: do, re, mi, do.',
+        text: 'Si escribes varias líneas play, suenan una después de otra, de arriba hacia abajo. Así se arma una melodía.\nEste ejemplo toca: do, re, mi, do.',
         focus: 'codigo',
         code: EJ_SECUENCIA,
       },
@@ -112,7 +112,7 @@ export const LESSONS: Record<number, Lesson> = {
         title: 'Las variables',
         text: 'Escribir números sueltos es difícil de recordar. Por eso existen las variables: una variable es un nombre que le damos a un valor.\nEn música, a esos nombres les llamamos notas: do, re, mi…',
         focus: 'codigo',
-        code: 'mi = 64\nplayNote(mi, 1)\n',
+        code: 'mi = 64\nplay(mi, 1)\n',
       },
       {
         title: 'Variables en secuencia',
@@ -122,14 +122,14 @@ export const LESSONS: Record<number, Lesson> = {
       },
       {
         title: 'Actividad 4: tus variables',
-        text: 'Crea al menos 3 variables con nombre de nota (por ejemplo sol = 67 y la = 69) y úsalas en una secuencia de playNote.\nPuedes usar el instrumento virtual para encontrar los números.',
+        text: 'Crea al menos 3 variables con nombre de nota (por ejemplo sol = 67 y la = 69) y úsalas en una secuencia de play.\nPuedes usar el instrumento virtual para encontrar los números.',
         focus: 'codigo',
         code: '# Crea tus variables aquí\n\n\n# Y úsalas aquí\n',
-        task: { goal: 'Crea 3 variables y úsalas en playNote', check: (c) => numVars(c) >= 3 && firstArgs(c).filter(([n]) => /^[A-Za-z_]\w*$/.test(n)).length >= 3 },
+        task: { goal: 'Crea 3 variables y úsalas en play', check: (c) => numVars(c) >= 3 && firstArgs(c).filter(([n]) => /^[A-Za-z_]\w*$/.test(n)).length >= 3 },
       },
       {
         title: 'Actividad 5: duraciones con nombre',
-        text: 'También puedes ponerle nombre a las duraciones. Crea variables como corta = 0.5 y larga = 2, y úsalas como segundo valor de playNote. Cambiando una sola variable, cambia toda tu música.',
+        text: 'También puedes ponerle nombre a las duraciones. Crea variables como corta = 0.5 y larga = 2, y úsalas como segundo valor de play. Cambiando una sola variable, cambia toda tu música.',
         focus: 'codigo',
         code: EJ_DURACION,
         task: { goal: 'Usa una variable como duración', check: (c) => numVars(c) >= 1 && firstArgs(c).some(([, d]) => /^[A-Za-z_]\w*$/.test(d)) },

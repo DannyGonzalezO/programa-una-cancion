@@ -8,16 +8,16 @@ la = 69
 do = 72
 mi = 76
 
-playNote(la, 1)
-playNote(do, 1)
-playNote(mi, 2)
+play(la, 1)
+play(do, 1)
+play(mi, 2)
 `,
   armonia: `# Acordes
 Am = [57, 60, 64]
 F = [53, 57, 60]
 
-playNote(Am, 4)
-playNote(F, 4)
+play(Am, 4)
+play(F, 4)
 `,
   ritmo: `# Ritmo (0 bombo, 2 caja, 3 aro, 4 hi-hat, 5 hi-hat abierto, 7 tom medio, 8 tom agudo, 11 tom grave, 9 crash, 10 ride, 12 splash, 13 china)
 bombo = 0
@@ -25,10 +25,10 @@ caja = 2
 hihat = 4
 
 for i in range(4):
-    playNote(bombo, 0.5)
-    playNote(hihat, 0.5)
-    playNote(caja, 0.5)
-    playNote(hihat, 0.5)
+    play(bombo, 0.5)
+    play(hihat, 0.5)
+    play(caja, 0.5)
+    play(hihat, 0.5)
 `,
 }
 
@@ -65,11 +65,11 @@ do = 72
 mi = 76
 
 for i in range(2):
-    playNote(la, 0.5)
-    playNote(do, 0.5)
-    playNote(mi, 1)
+    play(la, 0.5)
+    play(do, 0.5)
+    play(mi, 1)
 
-playNote(do, 2)
+play(do, 2)
 `,
       }),
       newCell('armonia', 1, {
@@ -85,7 +85,7 @@ C = [48, 52, 55]
 G = [55, 59, 62]
 
 for acorde in [Am, F, C, G]:
-    playNote(acorde, 4)
+    play(acorde, 4)
 `,
       }),
       newCell('ritmo', 1, {

@@ -1,4 +1,4 @@
-// Convierte lo que el estudiante tocó (notas con tiempos reales) en código playNote/rest.
+// Convierte lo que el estudiante tocó (notas con tiempos reales) en código play/rest.
 
 export interface RecNote {
   pitch: number
@@ -18,7 +18,7 @@ const GRID = 0.5 // se cuantiza a corcheas
 const q = (x: number) => Math.round(x / GRID) * GRID
 const fmt = (x: number) => String(Number(x.toFixed(3)))
 const call = (pitches: number[], dur: number) =>
-  pitches.length === 1 ? `playNote(${pitches[0]}, ${fmt(dur)})` : `playNote([${pitches.join(', ')}], ${fmt(dur)})`
+  pitches.length === 1 ? `play(${pitches[0]}, ${fmt(dur)})` : `play([${pitches.join(', ')}], ${fmt(dur)})`
 
 export function transcribe(notes: RecNote[], bpm: number, kind: 'synth' | 'drums'): Transcription {
   const header = `# Grabación · corcheas · ${bpm} bpm`

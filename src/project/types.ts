@@ -37,7 +37,7 @@ export const GROUP_COLOR: Record<Group, string> = { melodia: '#FF6A92', armonia:
 export const instrumentOf = (g: Group): Instrument => (g === 'ritmo' ? 'drums' : 'synth')
 export const INSTRUMENT_LABEL: Record<Instrument, string> = { synth: 'Sintetizador', drums: 'Batería' }
 
-// Batería: número de nota → sonido (los números que usan los estudiantes en playNote)
+// Batería: número de nota → sonido (los números que usan los estudiantes en play)
 export const DRUM_SOUNDS: Record<number, string> = {
   0: 'Bombo', 2: 'Caja', 3: 'Aro de caja', 4: 'Hi-hat', 5: 'Hi-hat ab.', 7: 'Tom medio', 8: 'Tom agudo',
   9: 'Crash', 10: 'Ride', 11: 'Tom grave', 12: 'Splash', 13: 'China',

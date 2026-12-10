@@ -272,7 +272,7 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
       {view === 'celdas' && labOwner === null && (group === 'ritmo' || current) && features.instrument && <div className="piano-wrap">
         {group === 'ritmo' ? (
           <>
-            <div className="piano-title">Batería — haz clic o usa el teclado del computador (número = sonido para playNote, letra = tecla)</div>
+            <div className="piano-title">Batería — haz clic o usa el teclado del computador (número = sonido para play, letra = tecla)</div>
             {current && <label>Kit <select className="sk" aria-label="Kit de batería de abajo" value={current.kit} onChange={(e) => patchCell(current.id, { kit: e.target.value as Kit })}>{KITS.map((k) => <option key={k} value={k}>{KIT_LABEL[k]}</option>)}</select></label>}
             <DrumPads playing={soundingDrums} kit={current?.kit} />
           </>

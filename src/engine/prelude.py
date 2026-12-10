@@ -33,7 +33,7 @@ def _collect_names(source):
         elif isinstance(node, (ast.FunctionDef, ast.Lambda)):
             for a in node.args.args + node.args.kwonlyargs:
                 aliases.add(a.arg)
-        if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "playNote" and node.args:
+        if isinstance(node, ast.Call) and getattr(node.func, "id", "") in ("play", "playNote") and node.args:
             a = node.args[0]
             if isinstance(a, ast.Name):
                 names[node.lineno] = a.id
@@ -47,7 +47,7 @@ def _resolve_name(frame, arg_name, value):
         return arg_name
     scope = {**frame.f_globals, **frame.f_locals}
     for n, v in scope.items():
-        if n == arg_name or n.startswith("_") or n in _aliases or n in ("playNote", "rest"):
+        if n == arg_name or n.startswith("_") or n in _aliases or n in ("play", "playNote", "rest"):
             continue
         if isinstance(value, (list, tuple)):
             if v is value:
@@ -57,7 +57,7 @@ def _resolve_name(frame, arg_name, value):
     return arg_name
 
 
-def playNote(note, duration=1):
+def play(note, duration=1):
     global _cursor
     if not isinstance(duration, (int, float)) or duration <= 0:
         raise ValueError("La duración debe ser un número mayor que 0")
@@ -139,7 +139,8 @@ def run_student_code(source):
     global _events, _cursor, _names, _aliases
     _events, _cursor = [], 0.0
     _names, _aliases = _collect_names(source)
-    env = {"playNote": playNote, "rest": rest, "__name__": "__student__", **_AYUDAS}
+    env = {"play": play, "playNote": play, "rest": rest,  # playNote: nombre antiguo, para proyectos ya guardados
+            "__name__": "__student__", **_AYUDAS}
     try:
         exec(compile(source, "<celda>", "exec"), env)
     except Exception as e:  # el mensaje se muestra al estudiante

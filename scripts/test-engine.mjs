@@ -7,7 +7,7 @@ const py = await loadPyodide()
 await py.runPythonAsync(readFileSync('src/engine/prelude.py', 'utf8'))
 const run = (code) => { py.globals.set('_src', code); return JSON.parse(py.runPython('run_student_code(_src)')) }
 
-let r = run('la = 69\nplayNote(la, 0.5)\nfor i in range(2):\n    playNote(72, 1)\nrest(1)\nplayNote([60, 64, 67], 2)')
+let r = run('la = 69\nplay(la, 0.5)\nfor i in range(2):\n    play(72, 1)\nrest(1)\nplay([60, 64, 67], 2)')
 assert.equal(r.ok, true)
 assert.equal(r.events.length, 4)
 assert.equal(r.events[0].name, 'la')
@@ -17,29 +17,29 @@ assert.equal(r.events[3].start, 3.5)
 assert.deepEqual(r.events[3].pitches, [60, 64, 67])
 assert.equal(r.totalBeats, 5.5)
 
-r = run('playNote(60, 1)\nplayNote(200, 1)')
+r = run('play(60, 1)\nplay(200, 1)')
 assert.equal(r.ok, false)
 assert.equal(r.error.line, 2)
 assert.equal(r.events.length, 1)
 
-r = run('playNote(60,')
+r = run('play(60,')
 assert.equal(r.ok, false)
 assert.equal(r.error.type, 'SyntaxError')
 
 // Nombres de variables: la variable de bucle se resuelve al nombre real del valor
-r = run('Am = [57, 60, 64]\nF = [53, 57, 60]\nfor acorde in [Am, F]:\n    playNote(acorde, 4)')
+r = run('Am = [57, 60, 64]\nF = [53, 57, 60]\nfor acorde in [Am, F]:\n    play(acorde, 4)')
 assert.deepEqual(r.events.map((e) => e.name), ['Am', 'F'])
 
-r = run('mi = 76\ndo = 72\nfor nota in [mi, do]:\n    playNote(nota, 1)')
+r = run('mi = 76\ndo = 72\nfor nota in [mi, do]:\n    play(nota, 1)')
 assert.deepEqual(r.events.map((e) => e.name), ['mi', 'do'])
 
-r = run('la = 69\nfor i in range(2):\n    playNote(la, 1)\nfor n in [1, 2]:\n    playNote(60, n)')
+r = run('la = 69\nfor i in range(2):\n    play(la, 1)\nfor n in [1, 2]:\n    play(60, n)')
 assert.deepEqual(r.events.map((e) => e.name), ['la', 'la', null, null]) // un nombre directo se conserva; literales no tienen nombre
 
-r = run('for x in [60, 62]:\n    playNote(x, 1)')
+r = run('for x in [60, 62]:\n    play(x, 1)')
 assert.deepEqual(r.events.map((e) => e.name), ['x', 'x']) // sin otra variable con ese valor, queda el de la variable de bucle
 
-r = run('def toca(n):\n    playNote(n, 1)\nmi = 76\ntoca(mi)')
+r = run('def toca(n):\n    play(n, 1)\nmi = 76\ntoca(mi)')
 assert.equal(r.events[0].name, 'mi')
 
 // --- Visualizador ---
@@ -56,11 +56,15 @@ v = viz('resaltar(60, "azul")')
 assert.equal(v.ok, false); assert.equal(v.error.line, 1); assert.match(v.error.message, /rosa/)
 v = viz('x = 1\nresaltar(200)')
 assert.equal(v.ok, false); assert.equal(v.error.line, 2)
-v = viz('playNote(60, 1)')
+v = viz('play(60, 1)')
 assert.equal(v.ok, false); assert.equal(v.error.type, 'NameError') // en el visualizador no se toca
 // ayudas también en las celdas normales
-r = run('Am = acorde_menor(57)\nplayNote(Am, 2)\nfor n in escala_mayor(60):\n    playNote(n, 0.5)')
+r = run('Am = acorde_menor(57)\nplay(Am, 2)\nfor n in escala_mayor(60):\n    play(n, 0.5)')
 assert.deepEqual(r.events[0].pitches, [57, 60, 64]); assert.equal(r.events[0].name, 'Am'); assert.equal(r.events.length, 8)
 assert.deepEqual(r.events.slice(1).map((e) => e.pitches[0]), [60, 62, 64, 65, 67, 69, 71])
 
 console.log('engine OK')
+// el nombre antiguo (playNote) sigue funcionando en proyectos ya guardados
+r = run('la = 69\nplayNote(la, 1)\nplay(60, 1)')
+assert.equal(r.ok, true); assert.equal(r.events.length, 2); assert.equal(r.events[0].name, 'la')
+console.log('alias OK')
