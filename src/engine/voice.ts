@@ -1,25 +1,20 @@
 import * as Tone from 'tone'
 
-// «Voz» del robot: una sílaba por cada ~3 letras. Cada sílaba es una nota cuadrada con barrido de filtro («wah»),
-// caída de tono y distorsión fuerte. Ajustes diseñados en el editor de la voz del robot.
-const ROOT = 47 // Si2
-const SCALE = [ROOT, ROOT + 7] // «quinta»: el robot alterna entre dos notas
-const DETUNE_CENTS = 29 // desafinación al azar de cada sílaba
-const DUR = 0.118
-const GLIDE = { from: 1 - 0.34, to: 1 - 0.1, time: 0.054 } // la nota empieza 34 % más grave y sube hasta 10 % bajo la nota
-
+// «Voz» del robot: un pitido por sílaba (cada ~3 letras), una sílaba sintética con barrido de filtro («wah»),
+// caída rápida de tono y distorsión, en la línea de los robots de videojuegos como Mettaton.
+const SCALE = [47, 50, 52, 54, 57, 59, 62] // graves-medios, Si2–Re4, escala menor con notas de paso
 let synth: Tone.MonoSynth | null = null
 let last = 0
 
 function get() {
   if (!synth) {
-    const out = new Tone.Filter(5050, 'lowpass').toDestination()
-    const dist = new Tone.Distortion(0.8).connect(out)
+    const out = new Tone.Filter(3200, 'lowpass').toDestination()
+    const dist = new Tone.Distortion(0.55).connect(out)
     synth = new Tone.MonoSynth({
-      oscillator: { type: 'square' },
-      envelope: { attack: 0.009, decay: 0.09, sustain: 0.17, release: 0.105 },
+      oscillator: { type: 'sawtooth' },
+      envelope: { attack: 0.004, decay: 0.09, sustain: 0.35, release: 0.04 },
       filter: { type: 'lowpass', Q: 5 },
-      filterEnvelope: { attack: 0.004, decay: 0.11, sustain: 0.2, release: 0.04, baseFrequency: 1140, octaves: 2.5 },
+      filterEnvelope: { attack: 0.004, decay: 0.11, sustain: 0.2, release: 0.04, baseFrequency: 450, octaves: 3 },
       volume: -18,
     }).connect(dist)
   }
@@ -34,8 +29,7 @@ export function blip() {
   last = t
   const s = get()
   const f = Tone.Frequency(SCALE[Math.floor(Math.random() * SCALE.length)], 'midi').toFrequency()
-  s.detune.value = (Math.random() * 2 - 1) * DETUNE_CENTS
-  s.triggerAttackRelease(f, DUR, t)
-  s.frequency.setValueAtTime(f * GLIDE.from, t)
-  s.frequency.exponentialRampToValueAtTime(f * GLIDE.to, t + GLIDE.time)
+  s.triggerAttackRelease(f, 0.085, t)
+  s.frequency.setValueAtTime(f * 1.06, t) // empieza un poco arriba y cae: da el aire «hablado»
+  s.frequency.exponentialRampToValueAtTime(f * 0.88, t + 0.09)
 }
