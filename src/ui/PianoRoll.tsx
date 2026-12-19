@@ -23,15 +23,9 @@ export function PianoRoll({ events, totalBeats, beat, active, showVars, octUp, o
   if (drum) rows = DRUM_ROWS
   else {
     const all = events.flatMap((e) => e.pitches)
-    let lo = (all.length ? Math.min(...all) : 60) - 1 - 12 * octDown
+    let lo = Math.max(0, (all.length ? Math.min(...all) : 60) - 1 - 12 * octDown)
     let hi = (all.length ? Math.max(...all) : 72) + 1 + 12 * octUp
-    if (hi - lo < 12) {
-      // como mínimo se ve una octava completa (de Do a Do) que contenga las notas
-      let base = Math.floor(lo / 12) * 12
-      while (base + 12 < hi) base += 12
-      lo = base
-      hi = base + 12
-    }
+    if (hi - lo < 12) hi = lo + 12 // como mínimo se ve una octava, con una fila libre bajo la nota más grave (así se ve que hay espacio hacia abajo)
     rows = []
     for (let p = hi; p >= lo; p--) rows.push(p)
   }

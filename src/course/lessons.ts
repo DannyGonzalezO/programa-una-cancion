@@ -128,7 +128,7 @@ export const LESSONS: Record<number, Lesson> = {
       },
       {
         title: 'Actividad final: ¡tu melodía!',
-        text: 'Es tu turno de sorprenderme con una melodía. Puedes buscar en internet una canción que te guste con sus notas, inventar una nueva, o improvisar con el instrumento virtual.\n\nPara ayudarte, se activó el botón "Bucle" para que la melodía se repita cada vez que termina, y en la sección "Sonido" puedes elegir entre distintos tipos de sonidos para el teclado.',
+        text: 'Es tu turno de sorprenderme con una melodía. Puedes buscar en internet una canción que te guste con sus notas, inventar una nueva, o improvisar con el instrumento virtual.\n\nPara ayudarte, se activó el botón "Loop" para que la melodía se repita cada vez que termina, y en la sección "Sonido" puedes elegir entre distintos tipos de sonidos para el teclado.',
         unlock: { loop: true, sound: true },
         focus: 'codigo',
         code: '# Escribe tu melodía abajo:\n',
