@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { runCode, runProbe, runVisualizer } from './engine/runner'
 import { play, preloadKit, preloadSound, setBpm, setLoop, startRecording, stop, stopRecording, update } from './engine/sequencer'
 import { transcribe, type Transcription } from './engine/transcribe'
@@ -19,6 +19,8 @@ import { LESSONS, extrasAt, featuresAt, type Lesson, type LessonStep } from './c
 import type { TaskCtx } from './course/kit'
 import { LessonPopup, PreguntaDialog, RobotCorner } from './ui/Lesson'
 import { SettingsDialog } from './ui/SettingsDialog'
+import { GuionEditor } from './ui/GuionEditor'
+import { withEdits } from './course/guion-edits'
 import { DrumPads } from './ui/DrumPads'
 import { Fretboard } from './ui/Fretboard'
 import { Piano } from './ui/Piano'
@@ -366,15 +368,21 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
   )
 }
 
-type Pantalla = { kind: 'menu' } | { kind: 'libre' } | { kind: 'clase'; n: number }
+type Pantalla = { kind: 'menu' } | { kind: 'editor' } | { kind: 'libre' } | { kind: 'clase'; n: number }
 
 export default function App() {
   const { settings, update: updateSettings } = useSettings()
   useEffect(() => { applyFonts(settings.uiFont, settings.codeFont, settings.textColor) }, [settings.uiFont, settings.codeFont, settings.textColor])
   const [pantalla, setPantalla] = useState<Pantalla>({ kind: 'menu' })
   const menu = () => setPantalla({ kind: 'menu' })
+  const [ajustes, setAjustes] = useState(false)
+  const leccion = useMemo(() => (pantalla.kind === 'clase' && LESSONS[pantalla.n] ? withEdits(LESSONS[pantalla.n]) : null), [pantalla])
   if (pantalla.kind === 'libre') return <Workspace onMenu={menu} settings={settings} updateSettings={updateSettings} />
-  if (pantalla.kind === 'clase' && LESSONS[pantalla.n]) return <Workspace key={pantalla.n} lesson={LESSONS[pantalla.n]} onMenu={menu} settings={settings} updateSettings={updateSettings} />
+  if (pantalla.kind === 'editor') return <GuionEditor onBack={menu} />
+  if (pantalla.kind === 'clase' && LESSONS[pantalla.n]) return <Workspace key={pantalla.n} lesson={leccion!} onMenu={menu} settings={settings} updateSettings={updateSettings} />
   if (pantalla.kind === 'clase') return <ClaseEnProceso n={pantalla.n} onBack={menu} />
-  return <StartMenu onClase={(n) => setPantalla({ kind: 'clase', n })} onLibre={() => setPantalla({ kind: 'libre' })} />
+  return <>
+    <StartMenu onClase={(n) => setPantalla({ kind: 'clase', n })} onLibre={() => setPantalla({ kind: 'libre' })} onSettings={() => setAjustes(true)} onEditor={settings.guionEditor ? () => setPantalla({ kind: 'editor' }) : undefined} />
+    {ajustes && <SettingsDialog settings={settings} onChange={updateSettings} onClose={() => setAjustes(false)} />}
+  </>
 }

@@ -10,9 +10,11 @@ export const CLASES = [
 interface Props {
   onClase: (n: number) => void
   onLibre: () => void
+  onSettings: () => void
+  onEditor?: () => void // solo con la clave del editor del guion
 }
 
-export function StartMenu({ onClase, onLibre }: Props) {
+export function StartMenu({ onClase, onLibre, onSettings, onEditor }: Props) {
   return (
     <div className="win menu">
       <div className="ttl">Programa una canción</div>
@@ -23,6 +25,8 @@ export function StartMenu({ onClase, onLibre }: Props) {
             <button key={c} className="btn menu-btn" onClick={() => onClase(i + 1)}>{c}</button>
           ))}
           <button className="btn on menu-btn menu-free" onClick={onLibre}>Modo Libre</button>
+          {onEditor && <button className="btn menu-btn" onClick={onEditor}>Editor del guion</button>}
+          <button className="btn menu-btn" onClick={onSettings}>Configuración</button>
         </nav>
       </div>
     </div>

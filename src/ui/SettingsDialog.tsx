@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { EDITOR_CODE } from '../course/guion-edits'
 import { ACCESS_CODE, type Settings } from '../settings'
 import { CODE_FONTS, UI_FONTS } from '../fonts'
 import { deviceLatencyMs } from '../engine/sequencer'
@@ -15,6 +16,7 @@ export function SettingsDialog({ settings, onChange, onClose }: Props) {
   const tryCode = (value: string) => {
     setCode(value)
     if (value.trim().toLowerCase() === ACCESS_CODE) onChange({ unlocked: true })
+    if (value.trim().toLowerCase() === EDITOR_CODE) onChange({ guionEditor: true })
   }
   return (
     <div className="dialog-backdrop" onClick={onClose}>
@@ -32,6 +34,7 @@ export function SettingsDialog({ settings, onChange, onClose }: Props) {
           <div className="gb">
             <label htmlFor="codigo">Código de acceso</label>
             <input id="codigo" className="sk code-input" type="text" value={code} onChange={(e) => tryCode(e.target.value)} placeholder="Escribe un código" autoComplete="off" />
+            {settings.guionEditor && <b>Desbloqueado: en el menú de inicio aparece «Editor del guion».</b>}
             {settings.unlocked && <b>Desbloqueado: el Laboratorio ahora incluye el visualizador de apoyo (escalas, modos y círculo de quintas).</b>}
           </div>
           <div className="muted">{latency === null ? 'Latencia del audio de este equipo: el navegador no la informa.' : `Latencia del audio de este equipo: unos ${latency} ms (depende de la tarjeta de sonido; con audífonos con cable suele ser menor que con bluetooth).`}</div>
