@@ -38,12 +38,12 @@ export const CLASE2: Lesson = {
   }),
   steps: [
     {
-      title: 'Otra vez yo',
-      text: '¡Volviste! Qué alivio... Tengo otro problema, y esta vez no es mío.\nMis amigos me cuentan que alguien necesita ayuda con el ritmo, y como tú ya sabes escribir en mi idioma de letras y números, pensé en ti.',
+      title: 'Otra ayudita de mis amigos',
+      text: '¿Qué pensarías si fueras a ver a una banda y el batero no llevara bien el ritmo?\nSeguramente nada bueno, por eso, necesito tu ayuda...',
     },
     {
-      title: 'Conoce a Bingo',
-      text: 'Él es Bingo, un gato baterista. Toca desde que era un gatito, pero tiene un problema: tiene que acompañar una canción en un show y no tiene ningún beat preparado. Y con esas patitas, escribir código se le hace difícil.\n¿Lo ayudamos?',
+      title: '¡Bingo!',
+      text: 'Él es Bingo Spurr, un gato baterista. Toca desde que era un gatito, pero tiene un problema: tiene que acompañar una canción en un show virtual, y no sabe como hacer música solamente con código. ¡Necesita nuestra ayuda!',
       imagen: 'bingo.gif',
     },
     {

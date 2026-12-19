@@ -34,7 +34,7 @@ export const LESSONS: Record<number, Lesson> = {
       },
       {
         title: 'Una ayudita de mis amigos',
-        text: 'Aún sin lentes, puedo ver un poco de tu mundo... ¡Oh! Veo a unos amigos míos que te pueden ayudar: Danny, Fabián, Javiera, Martina, Ramiro. Si tienes problemas, o les faltan ideas, seguro mis amigos les podrán ayudar, ¡no duden en preguntarles!',
+        text: 'Aún sin lentes, puedo ver un poco de tu mundo... ¡Oh! Veo a unos amigos míos que te pueden ayudar: Danny, Fabián, Javiera, Martina, Ramiro. Si tienes problemas, o te faltan ideas, seguro mis amigos te podrán ayudar, ¡no dudes en preguntarles!',
       },
       {
         title: 'La celda de código',
