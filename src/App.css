@@ -224,3 +224,6 @@
 .guion-main textarea.code{font:12px monospace}
 .guion-main pre{white-space:pre-wrap;font:12px monospace}
 @media (max-width:800px){.guion-body{flex-direction:column}.guion-nav{flex-basis:auto;max-height:30vh;width:100%}}
+
+.notes-guide{border-collapse:collapse;width:100%}
+.notes-guide th,.notes-guide td{border:1px solid var(--edge);padding:2px 8px;text-align:center}

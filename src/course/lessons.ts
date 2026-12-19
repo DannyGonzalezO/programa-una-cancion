@@ -1,19 +1,20 @@
 import { newCell } from '../project/store'
 import { MINIMO } from './features'
-import { count, firstArgs, notes, numVars, valor, type Lesson } from './kit'
+import { firstArgs, notes, numVars, valor, type Lesson } from './kit'
 import { CLASE2 } from './clases/clase2'
 import { CLASE3 } from './clases/clase3'
 
 export { featuresAt, extrasAt } from './kit'
 export type { Lesson, LessonStep, Focus } from './kit'
 
-const EJ_SECUENCIA = '# Una melodía simple\nplay(60, 1)\nplay(62, 1)\nplay(64, 1)\nplay(60, 1)\n'
-const EJ_VARIABLES = '# Ahora con variables\ndo = 60\nre = 62\nmi = 64\n\nplay(do, 1)\nplay(re, 1)\nplay(mi, 1)\nplay(do, 1)\n'
+const EJ_SECUENCIA = '# Una melodía simple\nplay(64, 1)\nplay(63, 1)\nplay(61, 1)\nplay(59, 1)\n'
+const EJ_VARIABLES = '# Ahora con variables\nmi4 = 64\nmi_b4 = 63\nre_b4 = 61\nsi3 = 59\n\n\nplay(mi4, 1)\nplay(mi_b4, 1)\nplay(re_b4, 1)\nplay(si3, 1)\n'
 const EJ_DURACION = '# Cambia las duraciones usando variables\ndo = 60\nmi = 64\nsol = 67\n\nplay(do, 1)\nplay(mi, 1)\nplay(sol, 2)\n'
 const EJ_ESTRELLITA =
-  '# Estrellita, ¿dónde estás?\ndo = 60\nre = 62\nmi = 64\nfa = 65\nsol = 67\nla = 69\ncorta = 1\nlarga = 2\n\n' +
-  'play(do, corta)\nplay(do, corta)\nplay(sol, corta)\nplay(sol, corta)\nplay(la, corta)\nplay(la, corta)\nplay(sol, larga)\n' +
-  'play(fa, corta)\nplay(fa, corta)\nplay(mi, corta)\nplay(mi, corta)\nplay(re, corta)\nplay(re, corta)\nplay(do, larga)\n'
+  '# Melodía\nfas = 78\nmi = 76\nre = 74\nsi = 71\n\nnormal = 1\nlarga = 2\n\n# Línea 1\n' +
+  'play(fas, normal)\nplay(mi, normal)\nplay(fas, normal)\nplay(re, normal)\nplay(fas, larga)\nplay(re, normal)\nplay(mi, larga)\nplay(fas, normal)\n\n' +
+  '# Línea 2\nplay(fas, normal)\nplay(mi, normal)\nplay(fas, normal)\nplay(re, normal)\nplay(si, normal)\nplay(fas, larga)\nplay(mi, normal)\nplay(re, normal)\n\n' +
+  '# Línea 3\nplay(fas, normal)\nplay(mi, normal)\nplay(re, normal)\n'
 
 // TEXTOS PROVISORIOS: sirven para probar la dinámica; se van a refinar.
 export const LESSONS: Record<number, Lesson> = {
@@ -55,7 +56,7 @@ export const LESSONS: Record<number, Lesson> = {
       },
       {
         title: 'Reproducir la celda',
-        text: 'Ya quiero escuchar algo. Aprieta «Reproducir celda» y escucha cómo suena esa línea de código.',
+        text: 'Ya quiero escuchar algo. Aprieta "Reproducir celda" y escuchemos cómo suena esa línea de código.',
         unlock: { cellPlay: true },
         focus: 'celda-barra',
       },
@@ -67,17 +68,10 @@ export const LESSONS: Record<number, Lesson> = {
         task: { goal: 'Cambia el 60 por otro tono', check: (c) => firstArgs(c).some(([n]) => /^\d+$/.test(n) && n !== '60') },
       },
       {
-        title: 'Los tonos son números',
+        title: 'Los tonos pueden ser números',
         text: 'Interesante... Si los tonos son números, ¡entonces se pueden sumar y restar! Cada número sube una tecla del piano: el 60 es un do, el 61 es la tecla de al lado, el 62 es un re...\nEn vez de escribir 64, puedes escribir 60 + 4, y suena igual. Fíjate en este ejemplo y reprodúcelo.',
         focus: 'codigo',
         code: '# Los tonos también se pueden sumar y restar\nplay(60, 1)\nplay(60 + 2, 1)\nplay(60 + 4, 1)\nplay(65 - 1, 1)\n',
-      },
-      {
-        title: 'Actividad: sumas y restas',
-        text: 'Ahora tú: escribe al menos 3 líneas play que usen una suma o una resta en el tono, por ejemplo play(60 + 7, 1) o play(72 - 5, 1). Escucha cómo suena cada una y compara con el instrumento virtual.',
-        focus: 'codigo',
-        code: '# Prueba sumas y restas en los tonos\nplay(60, 1)\n',
-        task: { goal: 'Usa al menos 3 sumas o restas dentro de play', check: (c) => count(c, /play\(\s*\d+\s*[+-]\s*\d+\s*,/g) >= 3 },
       },
       {
         title: 'Actividad 2: la duración',
@@ -88,7 +82,7 @@ export const LESSONS: Record<number, Lesson> = {
       },
       {
         title: 'Una melodía',
-        text: 'Entonces, si escribes varias líneas play, sonarán una después de otra, de arriba hacia abajo. O sea, ¡puedes armar una melodía!.\nEste ejemplo toca: do, re, mi, do.',
+        text: 'Si escribes varias líneas play, sonarán una después de la otra, de arriba hacia abajo en orden, una por una. O sea, con eso puedes armar una melodía.\nDéjame probar un ejemplo para mostrarte...',
         focus: 'codigo',
         code: EJ_SECUENCIA,
       },
@@ -100,48 +94,49 @@ export const LESSONS: Record<number, Lesson> = {
       },
       {
         title: 'Las variables',
-        text: 'Escribir números sueltos es difícil de recordar. Por eso existen las variables: una variable es un nombre que le damos a un valor.\nEn música, a esos nombres les llamamos notas: do, re, mi…',
+        unlock: { guiaNotas: true },
+        text: 'Escribir tantos números para tocar sonidos puede ser difícil de comunicar o recordar. Puede ser conveniente nombrar esos sonidos.\nEn música, a esos nombres les llamamos notas: do, re, mi... O también C, D, E... depende de la nomenclatura que les sea más familiar.\nDe todas formas, con las variables pueden nombrar cualquier cosa como quieran.\nEn este ejemplo, "mi" es definido como el número 64, así, cuando escribo play(mi, 1) va a ser lo mismo que play(64, 1).',
         focus: 'codigo',
         code: 'mi = 64\nplay(mi, 1)\n',
       },
       {
         title: 'Variables en secuencia',
-        text: 'Ahora el ejemplo usa do = 60. Se lee «do vale 60». Desde ahí, escribir do es lo mismo que escribir 60. ¡Y es mucho más fácil de leer!',
+        text: 'Y puedo escribir tantas variables como quiera, vean como queda mi melodía al usar variables.\nEn este ejemplo, "mi_b" representando a mi bemol (la nota negra a la izquierda de la nota mi), y el numero que le sigue (4 o 3) corresponde a la octava de la nota. Puede ser mucha información, si tienes duda, ¡levanta la mano!',
         focus: 'codigo',
         code: EJ_VARIABLES,
       },
       {
         title: 'Actividad 4: tus variables',
-        text: 'Crea al menos 3 variables con nombre de nota (por ejemplo sol = 67 y la = 69) y úsalas en una secuencia de play.\nPuedes usar el instrumento virtual para encontrar los números.',
+        text: 'Crea al menos 3 variables con nombre de nota (por ejemplo sol = 67 y la = 69) y úsalas en una secuencia de play.\nPuedes usar el instrumento virtual para encontrar los números.\nSi no sabes encontrar los nombres de las notas, puedes usar la guía presionando la Lupita que aparece abajo.\nPuedes usar la notación europea/clásica (nombres de las notas) o la anglosajona (letras).\nSi no recuerdas como escribir variables, puedes volver a los pasos anteriores, o levantar la mano.',
         focus: 'codigo',
         code: '# Crea tus variables aquí\n\n\n# Y úsalas aquí\n',
         task: { goal: 'Crea 3 variables y úsalas en play', check: (c) => numVars(c) >= 3 && firstArgs(c).filter(([n]) => /^[A-Za-z_]\w*$/.test(n)).length >= 3 },
       },
       {
         title: 'Actividad 5: duraciones con nombre',
-        text: 'También puedes ponerle nombre a las duraciones. Crea variables como corta = 0.5 y larga = 2, y úsalas como segundo valor de play. Cambiando una sola variable, cambia toda tu música.',
+        text: 'También puedes ponerle nombre a las duraciones. Crea variables como corta = 0.5 y larga = 2, y úsalas como segundo valor de play. Luego, puedes jugar modificando los valores de "corta" y "larga", trata de que sean más cortos y más largos, y ve como cambia la melodía al reproducirla.',
         focus: 'codigo',
         code: EJ_DURACION,
         task: { goal: 'Usa una variable como duración', check: (c) => numVars(c) >= 1 && firstArgs(c).some(([, d]) => /^[A-Za-z_]\w*$/.test(d)) },
       },
       {
         title: 'Una melodía famosa',
-        text: 'Mira cómo se ve todo junto: «Estrellita, ¿dónde estás?» con variables para las notas y para las duraciones. ¡Reprodúcela! Y cambia «corta» o «larga» para ver cómo cambia toda la canción.',
+        text: 'Esta melodía la hizo un viejo amigo, me gustaría que vieras que pasa si modificas sus variables un poco. Empieza cambiando los valores de "normal" y "larga", y dale a reproducir. Luego, puedes hacer lo que quieras, ponle notas nuevas, cambia las que ya tiene, explora lo que se puede hacer por ahora.',
         focus: 'codigo',
         code: EJ_ESTRELLITA,
-        task: { goal: 'Cambia el valor de «corta» o «larga» y reproduce', check: (c) => { const k = valor(c, 'corta'), l = valor(c, 'larga'); return k !== undefined && l !== undefined && (k !== '1' || l !== '2') } },
+        task: { goal: 'Cambia el valor de "normal" o "larga" y reproduce', check: (c) => { const k = valor(c, 'normal'), l = valor(c, 'larga'); return k !== undefined && l !== undefined && (k !== '1' || l !== '2') } },
       },
       {
         title: 'Actividad final: ¡tu melodía!',
-        text: 'Ahora crea la tuya. Puedes buscar en internet una canción que te guste con sus notas, inventar una nueva, o improvisar con el instrumento virtual.\n¡Y como premio, desbloqueaste el bucle y los otros sonidos del piano!',
+        text: 'Es tu turno de sorprenderme con una melodía. Puedes buscar en internet una canción que te guste con sus notas, inventar una nueva, o improvisar con el instrumento virtual.\n\nPara ayudarte, se activó el botón "Bucle" para que la melodía se repita cada vez que termina, y en la sección "Sonido" puedes elegir entre distintos tipos de sonidos para el teclado.',
         unlock: { loop: true, sound: true },
         focus: 'codigo',
-        code: '# ¡Tu melodía!\n',
+        code: '# Escribe tu melodía abajo:\n',
         task: { goal: 'Escribe tu melodía (al menos 4 notas)', check: (c) => notes(c) >= 4 },
       },
       {
-        title: '¡Terminaste!',
-        text: '¡Lo lograste! Hoy aprendiste a tocar notas, a cambiar su duración y a usar variables.\nVuelve al menú cuando quieras, o sigue jugando con tu melodía.',
+        title: 'El mañana nunca sabe',
+        text: 'Eso es todo por hoy. Este mundo de letras y números parece más complejo de lo que pensaba. ¡Pero aún así se puede hacer música!\nYa utilizamos variables y secuencias para crear notas y melodías, ¿Qué descubriremos mañana? Aún no sabemos...',
       },
     ],
   },

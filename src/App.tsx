@@ -19,6 +19,7 @@ import { LESSONS, extrasAt, featuresAt, type Lesson, type LessonStep } from './c
 import type { TaskCtx } from './course/kit'
 import { LessonPopup, PreguntaDialog, RobotCorner } from './ui/Lesson'
 import { SettingsDialog } from './ui/SettingsDialog'
+import { NotesGuide } from './ui/NotesGuide'
 import { GuionEditor } from './ui/GuionEditor'
 import { withEdits } from './course/guion-edits'
 import { DrumPads } from './ui/DrumPads'
@@ -350,6 +351,7 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
             <span className="seg" role="group" aria-label="Instrumento de abajo">
               {features.board && BOARDS.map((b) => <button key={b} className={`btn ${current!.board === b ? 'on' : ''}`} aria-pressed={current!.board === b} onClick={() => patchCell(current!.id, boardPatch(b))}>{BOARD_LABEL[b]}</button>)}
             </span>
+            {features.guiaNotas && <>{' '}<NotesGuide /></>}
             {' '}{features.sound && <label>Sonido <select className="sk" aria-label="Sonido del instrumento de abajo" value={current!.sound} onChange={(e) => patchCell(current!.id, { sound: e.target.value as Sound })}>{SOUNDS.filter((x) => features.sounds.includes(x)).map((x) => <option key={x} value={x}>{SOUND_LABEL[x]}</option>)}</select></label>}
             {current!.board === 'teclado'
               ? <Piano playing={soundingPitches} sound={current!.sound} />
