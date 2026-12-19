@@ -8,7 +8,7 @@ export { featuresAt, extrasAt } from './kit'
 export type { Lesson, LessonStep, Focus } from './kit'
 
 const EJ_SECUENCIA = '# Una melodía simple\nplay(65, 1)\nplay(64, 1)\nplay(62, 1)\nplay(60, 1)\nplay(60, 1)\n'
-const EJ_VARIABLES = '# Ahora con variables\nmi4 = 64\nmi_b4 = 63\nre_b4 = 61\nsi3 = 59\n\n\nplay(mi4, 1)\nplay(mi_b4, 1)\nplay(re_b4, 1)\nplay(si3, 1)\n'
+const EJ_VARIABLES = '# Ahora con variables\nfa4 = 65\nmi4 = 64\nre4 = 62\ndo4 = 60\n\n\nplay(fa4, 1)\nplay(mi4, 1)\nplay(re4, 1)\nplay(do4, 1)\nplay(do4, 1)\n'
 const EJ_DURACION = '# Cambia las duraciones usando variables\ndo = 60\nmi = 64\nsol = 67\n\nplay(do, 1)\nplay(mi, 1)\nplay(sol, 2)\n'
 const EJ_ESTRELLITA =
   '# Melodía\nfas = 78\nmi = 76\nre = 74\nsi = 71\n\nnormal = 1\nlarga = 2\n\n# Línea 1\n' +
@@ -101,7 +101,7 @@ export const LESSONS: Record<number, Lesson> = {
       },
       {
         title: 'Variables en secuencia',
-        text: 'Y puedo escribir tantas variables como quiera, vean como queda mi melodía al usar variables.\nEn este ejemplo, "mi_b" representando a mi bemol (la nota negra a la izquierda de la nota mi), y el numero que le sigue (4 o 3) corresponde a la octava de la nota. Puede ser mucha información, si tienes duda, ¡levanta la mano!',
+        text: 'Y puedo escribir tantas variables como quiera, vean como queda mi melodía al usar variables.\nEn este ejemplo, el número que sigue al nombre de cada nota (el 4) corresponde a la octava de la nota. Puede ser mucha información, si tienes duda, ¡levanta la mano!',
         focus: 'codigo',
         code: EJ_VARIABLES,
       },
