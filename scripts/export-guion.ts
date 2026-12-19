@@ -29,7 +29,7 @@ for (const n of Object.keys(LESSONS).map(Number).sort((a, b) => a - b)) {
     out.push('TEXTO:', s.text.split('\n').map((x) => '  ' + x).join('\n'))
     if (s.task) out.push('ACTIVIDAD: ' + (typeof s.task.goal === 'function' ? '(lista de verificación que se actualiza sola)' : s.task.goal))
     if (s.task?.tests) out.push('  [Se prueba con: ' + s.task.tests.map((t) => `${t.expr} → ${JSON.stringify(t.expect)}`).join(' ; ') + ']')
-    if (s.code !== undefined) out.push('CÓDIGO EN LA CELDA:', s.code.split('\n').map((x) => '    ' + x).join('\n').trimEnd())
+    if (s.code !== undefined) out.push(typeof s.code === 'function' ? 'CÓDIGO EN LA CELDA: (parte del beat que dejó el estudiante en la Actividad 1, dentro de un for)' : 'CÓDIGO EN LA CELDA:', (typeof s.code === 'function' ? s.code(() => undefined) : s.code).split('\n').map((x) => '    ' + x).join('\n').trimEnd())
     if (s.cells) for (const c of s.cells) out.push(`CÓDIGO DE «${c.title}»:`, c.code.split('\n').map((x) => '    ' + x).join('\n').trimEnd())
     out.push('')
   })

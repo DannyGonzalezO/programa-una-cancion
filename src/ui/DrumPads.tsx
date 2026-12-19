@@ -16,7 +16,7 @@ interface Props {
   keyboard?: boolean // si responde al teclado del computador (solo un instrumento a la vez)
 }
 
-export function DrumPads({ playing, colorOf, kit = 'sintetica', keyboard = true }: Props) {
+export function DrumPads({ playing, colorOf, kit = 'kit_rustico', keyboard = true }: Props) {
   const [flash, setFlash] = useState<Set<number>>(new Set())
   const timers = useRef<Record<number, number>>({})
 

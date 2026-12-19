@@ -1,5 +1,5 @@
 import type { NoteEvent } from '../engine/types'
-import type { Project, Group, Sound, Kit } from '../project/types'
+import type { Cell, Project, Group, Sound, Kit } from '../project/types'
 import type { Features } from './features'
 
 export type Focus = 'codigo' | 'piano-roll' | 'instrumento' | 'reproducir' | 'celda-barra' | 'nombre'
@@ -43,7 +43,8 @@ export interface LessonStep {
   unlock?: Partial<Features> // lo que aparece al llegar a este paso
   imagen?: string // GIF de public/robot que acompaña al robot en este paso (por ejemplo, a Bingo)
   focus?: Focus // parte de la interfaz que se destaca mientras el robot explica
-  code?: string // código que se pone en la primera celda al llegar por primera vez a este paso
+  code?: string | ((snap: (paso: number) => string | undefined) => string) // código que se pone en la primera celda al llegar por primera vez; con función, parte del código que el estudiante dejó en otro paso
+  cellPatch?: Partial<Cell>[] // cambios a las celdas (por posición) al llegar por primera vez, por ejemplo `repeat`
   cells?: CellSpec[] // celdas que aparecen al llegar por primera vez a este paso (se suman, o reemplazan todas con `replace`)
   replace?: boolean
   tab?: Group // pestaña que se muestra al llegar a este paso

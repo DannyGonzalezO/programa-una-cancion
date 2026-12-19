@@ -17,7 +17,7 @@ import { ClaseEnProceso, StartMenu } from './ui/StartMenu'
 import { FULL, type Features } from './course/features'
 import { LESSONS, extrasAt, featuresAt, type Lesson, type LessonStep } from './course/lessons'
 import type { TaskCtx } from './course/kit'
-import { LessonPopup, RobotCorner } from './ui/Lesson'
+import { LessonPopup, PreguntaDialog, RobotCorner } from './ui/Lesson'
 import { SettingsDialog } from './ui/SettingsDialog'
 import { DrumPads } from './ui/DrumPads'
 import { Fretboard } from './ui/Fretboard'
@@ -49,6 +49,8 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
   const [step, setStep] = useState(0)
   const [reached, setReached] = useState(0)
   const [popup, setPopup] = useState(!!lesson)
+  const [dudas, setDudas] = useState(false) // el estudiante dijo que tiene dudas: el robot repite el enunciado
+  const [preguntando, setPreguntando] = useState(false) // ventana «¿tienes dudas o terminaste?»
   const [trabajando, setTrabajando] = useState(false) // el alumno está haciendo una actividad y el robot espera
   const features: Features = lesson ? featuresAt(lesson, reached) : FULL
   const runOpts = { ayudas: lesson?.ayudas !== false, extras: lesson ? extrasAt(lesson, reached) : [] }
@@ -65,7 +67,12 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
       const made = s.cells.map((c, i) => newCell(c.group, i + 1, { title: c.title, code: c.code, ...(c.sound ? { sound: c.sound } : {}), ...(c.kit ? { kit: c.kit } : {}) }))
       cells = s.replace ? made : [...cells, ...made]
     }
-    if (s.code !== undefined) { const code = s.code; cells = cells.map((x, i) => (i === 0 ? { ...x, code } : x)) }
+    if (s.code !== undefined) {
+      const first = p.cells[0]?.id
+      const code = typeof s.code === 'function' ? s.code((paso) => (first ? snaps.current[paso]?.[first] : undefined)) : s.code
+      cells = cells.map((x, i) => (i === 0 ? { ...x, code } : x))
+    }
+    if (s.cellPatch) cells = cells.map((x, i) => (s.cellPatch![i] ? { ...x, ...s.cellPatch![i] } : x))
     return cells === p.cells ? p : { ...p, cells }
   }
   const goStep = (n: number) => {
@@ -81,6 +88,7 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
       if (s.tab) setGroup(s.tab)
     }
     setTrabajando(false)
+    setDudas(false)
     setStep(n)
     setReached((r) => Math.max(r, n))
   }
@@ -347,8 +355,12 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
           </>
         )}
       </div>}
-    {lesson && popup && <LessonPopup ctx={taskCtx} voice={settings.robotVoice} lesson={lesson} step={step} onStep={goStep} onClose={() => { setPopup(false); setTrabajando(false) }} onWork={() => { setPopup(false); setTrabajando(true) }} />}
-    {lesson && !popup && <RobotCorner trabajando={trabajando} onClick={() => { if (trabajando) goStep(step + 1); setPopup(true) }} />}
+    {lesson && popup && <LessonPopup dudas={dudas} ctx={taskCtx} voice={settings.robotVoice} lesson={lesson} step={step} onStep={goStep} onClose={() => { setPopup(false); setTrabajando(false) }} onWork={() => { setPopup(false); setTrabajando(true) }} />}
+    {lesson && !popup && !preguntando && <RobotCorner trabajando={trabajando} onClick={() => { if (trabajando) setPreguntando(true); else setPopup(true) }} />}
+    {lesson && preguntando && <PreguntaDialog step={lesson.steps[step]} ctx={taskCtx} last={step === lesson.steps.length - 1}
+      onDone={() => { setPreguntando(false); if (step < lesson.steps.length - 1) goStep(step + 1); setPopup(true) }}
+      onDoubt={() => { setPreguntando(false); setDudas(true); setPopup(true) }}
+      onBack={() => setPreguntando(false)} />}
     {showSettings && <SettingsDialog settings={settings} onChange={updateSettings} onClose={() => setShowSettings(false)} />}
     </div>
   )

@@ -1,6 +1,6 @@
 import { newCell } from '../project/store'
 import { MINIMO } from './features'
-import { firstArgs, notes, numVars, valor, type Lesson } from './kit'
+import { count, firstArgs, notes, numVars, valor, type Lesson } from './kit'
 import { CLASE2 } from './clases/clase2'
 import { CLASE3 } from './clases/clase3'
 
@@ -65,6 +65,19 @@ export const LESSONS: Record<number, Lesson> = {
         focus: 'codigo',
         code: 'play(60, 1)\n',
         task: { goal: 'Cambia el 60 por otro tono', check: (c) => firstArgs(c).some(([n]) => /^\d+$/.test(n) && n !== '60') },
+      },
+      {
+        title: 'Los tonos son números',
+        text: 'Interesante... Si los tonos son números, ¡entonces se pueden sumar y restar! Cada número sube una tecla del piano: el 60 es un do, el 61 es la tecla de al lado, el 62 es un re...\nEn vez de escribir 64, puedes escribir 60 + 4, y suena igual. Fíjate en este ejemplo y reprodúcelo.',
+        focus: 'codigo',
+        code: '# Los tonos también se pueden sumar y restar\nplay(60, 1)\nplay(60 + 2, 1)\nplay(60 + 4, 1)\nplay(65 - 1, 1)\n',
+      },
+      {
+        title: 'Actividad: sumas y restas',
+        text: 'Ahora tú: escribe al menos 3 líneas play que usen una suma o una resta en el tono, por ejemplo play(60 + 7, 1) o play(72 - 5, 1). Escucha cómo suena cada una y compara con el instrumento virtual.',
+        focus: 'codigo',
+        code: '# Prueba sumas y restas en los tonos\nplay(60, 1)\n',
+        task: { goal: 'Usa al menos 3 sumas o restas dentro de play', check: (c) => count(c, /play\(\s*\d+\s*[+-]\s*\d+\s*,/g) >= 3 },
       },
       {
         title: 'Actividad 2: la duración',

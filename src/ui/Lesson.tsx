@@ -64,6 +64,7 @@ function Spotlight({ focus }: { focus: Focus }) {
 interface PopupProps {
   voice: boolean
   onWork: () => void // el alumno empieza la actividad: la ventana se esconde y el robot queda esperando
+  dudas: boolean // el estudiante tiene dudas: se repite el enunciado y se pide levantar la mano
   ctx: TaskCtx // las celdas del estudiante y lo que sonó (para revisar las actividades)
   lesson: Lesson
   step: number
@@ -82,10 +83,10 @@ export function taskStatus(task: NonNullable<LessonStep['task']>, ctx: TaskCtx) 
   return { ok: checked && tested, goal, hint }
 }
 
-export function LessonPopup({ lesson, step, onStep, onClose, voice, ctx, onWork }: PopupProps) {
+export function LessonPopup({ lesson, step, onStep, onClose, voice, ctx, dudas, onWork }: PopupProps) {
   const total = lesson.steps.length
   const s = lesson.steps[step]
-  const spoken = s.task ? `${s.text}\nCuando termines, ¡presiona sobre mí!` : s.text
+  const spoken = (s.task ? `${s.text}\nPresióname si tienes dudas o si ya terminaste.` : s.text) + (dudas ? '\n\nSi algo no te queda claro, ¡levanta la mano y pide ayuda!' : '')
   const tw = useTypewriter(spoken, voice)
   const last = step === total - 1
   const go = (d: number) => {
@@ -146,9 +147,34 @@ export function LessonPopup({ lesson, step, onStep, onClose, voice, ctx, onWork 
 /** El robot en una esquina; al hacerle clic vuelve a aparecer la ventana con las instrucciones. */
 export function RobotCorner({ onClick, trabajando }: { onClick: () => void; trabajando: boolean }) {
   return (
-    <button className="bot-corner" onClick={onClick} aria-label={trabajando ? 'Terminé la actividad' : 'Abrir las instrucciones del robot'} title={trabajando ? 'Haz clic cuando termines la actividad' : 'Haz clic para ver las instrucciones'}>
+    <button className="bot-corner" onClick={onClick} aria-label={trabajando ? 'Tengo dudas o terminé la actividad' : 'Guía y ayuda del robot'} title={trabajando ? 'Presióname si tienes dudas o si ya terminaste' : 'Guía y ayuda: haz clic para ver las instrucciones'}>
       <Robot size={72} />
-      <span className="bot-hint">{trabajando ? '¡Presióname cuando termines!' : '¿Ayuda?'}</span>
+      <span className="bot-hint">{trabajando ? 'Presióname si tienes dudas o si ya terminaste' : 'Guía / Ayuda'}</span>
     </button>
+  )
+}
+
+/** Ventana que pregunta si ya terminó la actividad o si tiene dudas. */
+export function PreguntaDialog({ step, ctx, last, onDone, onDoubt, onBack }: { step: LessonStep; ctx: TaskCtx; last: boolean; onDone: () => void; onDoubt: () => void; onBack: () => void }) {
+  const t = step.task ? taskStatus(step.task, ctx) : null
+  return (
+    <div className="dialog-backdrop">
+      <section className="win dialog lesson-pop" role="dialog" aria-label="¿Tienes dudas o terminaste?">
+        <div className="ttl cell-ttl"><span className="grow">{step.title}</span><button className="cb" aria-label="Volver a la actividad" onClick={onBack}>×</button></div>
+        <div className="lesson-body">
+          <div className="lesson-bot"><Robot size={80} /></div>
+          <div className="lesson-text">
+            <h2>¿Tienes dudas o ya terminaste?</h2>
+            {t && <p className={`lesson-task ${t.ok ? 'ok' : ''}`} role="status">{t.ok ? '✔ ¡Veo la actividad cumplida!' : `🎯 Todavía no veo cumplida la meta: ${t.goal}`}</p>}
+            {t && !t.ok && t.hint && <p className="lesson-hint" role="status">💡 {t.hint}</p>}
+          </div>
+        </div>
+        <div className="lesson-nav">
+          <button className="btn" onClick={onDoubt}>Tengo dudas</button>
+          <span />
+          <button className="btn on" onClick={onDone}>{last ? 'Ya terminé ✔' : 'Ya terminé ▶'}</button>
+        </div>
+      </section>
+    </div>
   )
 }

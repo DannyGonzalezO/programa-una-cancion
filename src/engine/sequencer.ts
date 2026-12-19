@@ -94,7 +94,7 @@ function synthKit(): DrumFn {
     m.volume.value = vol
     return m
   }
-  const hat = metal(0.05, -26, 5000)
+  const hat = metal(0.05, -30, 5000)
   const rim = new Tone.MembraneSynth({ pitchDecay: 0.01, octaves: 2, envelope: { attack: 0.001, decay: 0.05, sustain: 0, release: 0.02 } }).toDestination()
   rim.volume.value = -8
   const ride = metal(0.9, -28, 6500)
@@ -254,7 +254,7 @@ export function noteOff(midi: number, sound: Sound = 'piano') {
 }
 
 /** Toca un sonido de batería al instante (pads interactivos). */
-export async function drumHit(pitch: number, kit: Kit = 'sintetica') {
+export async function drumHit(pitch: number, kit: Kit = 'kit_rustico') {
   if (Tone.getContext().state !== 'running') await Tone.start()
   getKit(kit)(pitch, liveTime())
   recOn(pitch)
@@ -343,11 +343,17 @@ const KIT_PRESENT: Partial<Record<Kit, number[]>> = {
   kit_potente: [0, 2, 3, 4, 5, 9, 10],
 }
 
+const KIT_GAIN: Record<number, number> = { 4: -9, 5: -7, 10: -5, 12: -5 }
+
 function sampleKit(kit: Kit): DrumFn {
   const synth = synthKit()
   const base = `${import.meta.env.BASE_URL}samples/${kit}/`
   const players = new Map<number, Tone.Player>()
-  for (const p of KIT_PRESENT[kit] ?? []) players.set(p, new Tone.Player(`${base}${KIT_FILES[p]}.mp3`).toDestination())
+  for (const p of KIT_PRESENT[kit] ?? []) {
+    const pl = new Tone.Player(`${base}${KIT_FILES[p]}.mp3`).toDestination()
+    pl.volume.value = KIT_GAIN[p] ?? 0 // los platillos agudos se perciben más fuertes que el resto: se bajan un poco
+    players.set(p, pl)
+  }
   return (pitch, time) => {
     const pl = players.get(pitch)
     if (!pl || !pl.loaded) { synth(pitch, time); return } // sin muestra (o aún cargando): suena el kit sintetizado
@@ -357,7 +363,7 @@ function sampleKit(kit: Kit): DrumFn {
 }
 
 /** Kit de batería listo para tocar (se crea una vez; las muestras se cargan en segundo plano). */
-function getKit(kit: Kit = 'sintetica'): DrumFn {
+function getKit(kit: Kit = 'kit_rustico'): DrumFn {
   return kits[kit] ?? (kits[kit] = kit === 'sintetica' ? synthKit() : sampleKit(kit))
 }
 
