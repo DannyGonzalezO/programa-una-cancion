@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { LESSONS } from '../course/lessons'
-import { countChanges, exportEdits, identity, isChanged, loadEdits, saveEdits, type Entry, type GuionEdits } from '../course/guion-edits'
+import { countChanges, exportEdits, identity, isChanged, loadEdits, prune, saveEdits, sig, type Entry, type GuionEdits } from '../course/guion-edits'
 import { Robot } from './Robot'
 
 /** Editor del guion del robot: navega por las clases, edita, agrega, borra y reordena pasos, y exporta los cambios con sugerencias. */
@@ -9,8 +9,9 @@ export function GuionEditor({ onBack }: { onBack: () => void }) {
   const [tab, setTab] = useState<'pasos' | 'sugerencias'>('pasos')
   const [n, setN] = useState(clases[0])
   const [i, setI] = useState(0)
-  const [edits, setEdits] = useState<GuionEdits>(loadEdits)
-  const [msg, setMsg] = useState('')
+  const [inicio] = useState(() => { const r = prune(LESSONS, loadEdits()); if (r.dropped.length) saveEdits(r.edits); return r })
+  const [edits, setEdits] = useState<GuionEdits>(inicio.edits)
+  const [msg, setMsg] = useState(inicio.dropped.length ? `Se descartaron cambios viejos de la clase ${inicio.dropped.join(', ')}: el guion cambió desde que los hiciste (ya están incorporados).` : '')
   const lesson = LESSONS[n]
   const list: Entry[] = edits.clases[String(n)] ?? identity(lesson)
   const entry = list[Math.min(i, list.length - 1)] ?? {}
@@ -23,8 +24,9 @@ export function GuionEditor({ onBack }: { onBack: () => void }) {
   const commit = (next: GuionEdits) => { setEdits(next); saveEdits(next) }
   const setList = (nl: Entry[], cn = n) => {
     const clasesN = { ...edits.clases }
-    if (isChanged(LESSONS[cn], nl)) clasesN[String(cn)] = nl; else delete clasesN[String(cn)]
-    commit({ ...edits, clases: clasesN })
+    const sigs = { ...(edits.sigs ?? {}) }
+    if (isChanged(LESSONS[cn], nl)) { clasesN[String(cn)] = nl; sigs[String(cn)] = sig(LESSONS[cn]) } else { delete clasesN[String(cn)]; delete sigs[String(cn)] }
+    commit({ ...edits, clases: clasesN, sigs })
   }
   const patch = (p: Partial<Entry>) => {
     const e: Entry = { ...entry, ...p }
@@ -58,9 +60,9 @@ export function GuionEditor({ onBack }: { onBack: () => void }) {
   const copy = async () => { try { await navigator.clipboard.writeText(file()); setMsg('Copiado: pégalo en el chat.') } catch { setMsg('No pude copiar; usa «Descargar».') } }
   const importar = async (f: File | undefined) => {
     if (!f) return
-    try { const j = JSON.parse(await f.text()) as { crudo?: GuionEdits }; if (j.crudo) { commit({ clases: j.crudo.clases ?? {}, sugerencias: j.crudo.sugerencias ?? '' }); setMsg('Cambios importados.') } else setMsg('El archivo no tiene cambios.') } catch { setMsg('No pude leer ese archivo.') }
+    try { const j = JSON.parse(await f.text()) as { crudo?: GuionEdits }; if (j.crudo) { const r = prune(LESSONS, { clases: j.crudo.clases ?? {}, sugerencias: j.crudo.sugerencias ?? '', sigs: j.crudo.sigs }); commit(r.edits); setMsg(r.dropped.length ? `Importado; se ignoraron los cambios de la clase ${r.dropped.join(', ')} porque el guion cambió desde entonces.` : 'Cambios importados.') } else setMsg('El archivo no tiene cambios.') } catch { setMsg('No pude leer ese archivo.') }
   }
-  const borrarTodo = () => { if (window.confirm('¿Borrar todos los cambios y sugerencias guardados en este navegador?')) { commit({ clases: {}, sugerencias: '' }); setMsg('Cambios borrados.') } }
+  const borrarTodo = () => { if (window.confirm('¿Borrar todos los cambios y sugerencias guardados en este navegador?')) { commit({ clases: {}, sugerencias: '', sigs: {} }); setMsg('Cambios borrados.') } }
 
   return (
     <div className="win menu guion-ed">

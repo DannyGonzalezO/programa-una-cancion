@@ -3,7 +3,7 @@ import type { Lesson, LessonStep } from './kit'
 /** Un paso de la lista editada de una clase. `o` = posición del paso original (sin `o`, es un paso nuevo). */
 export interface Entry { o?: number; title?: string; text?: string; goal?: string; code?: string }
 /** Cambios al guion hechos desde el editor: la lista completa de pasos de cada clase tocada + sugerencias generales. */
-export interface GuionEdits { clases: Record<string, Entry[]>; sugerencias: string }
+export interface GuionEdits { clases: Record<string, Entry[]>; sugerencias: string; sigs?: Record<string, string> }
 
 const KEY = 'ptm.guion.v2'
 export const EDITOR_CODE = 'rubbersoul'
@@ -17,6 +17,23 @@ export function saveEdits(e: GuionEdits) {
   try { localStorage.setItem(KEY, JSON.stringify(e)) } catch { /* almacenamiento bloqueado */ }
 }
 
+/** Huella del guion original de una clase: si el guion cambia (por ejemplo, al incorporar los cambios), los cambios viejos dejan de valer porque apuntan a pasos que ya no son los mismos. */
+export function sig(l: Lesson): string {
+  let h = 5381
+  for (const c of l.steps.map((s) => s.title + '\u0001' + s.text).join('\u0002')) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0
+  return `${l.steps.length}:${h.toString(36)}`
+}
+
+/** Descarta los cambios de las clases cuyo guion original ya no es el mismo con el que se editó. */
+export function prune(lessons: Record<number, Lesson>, e: GuionEdits): { edits: GuionEdits; dropped: number[] } {
+  const clases: Record<string, Entry[]> = {}, sigs: Record<string, string> = {}, dropped: number[] = []
+  for (const [n, list] of Object.entries(e.clases)) {
+    const l = lessons[Number(n)]
+    if (l && e.sigs?.[n] === sig(l)) { clases[n] = list; sigs[n] = e.sigs[n] } else dropped.push(Number(n))
+  }
+  return { edits: { ...e, clases, sigs }, dropped }
+}
+
 export const identity = (l: Lesson): Entry[] => l.steps.map((_, o) => ({ o }))
 const patched = (e: Entry) => e.title !== undefined || e.text !== undefined || e.goal !== undefined || e.code !== undefined
 /** ¿La lista es distinta de la original (orden, pasos nuevos o borrados, textos)? */
@@ -27,7 +44,7 @@ export function isChanged(l: Lesson, list: Entry[]) {
 /** La clase con los cambios aplicados (el original no se toca). */
 export function withEdits(lesson: Lesson, edits: GuionEdits = loadEdits()): Lesson {
   const list = edits.clases[String(lesson.n)]
-  if (!list) return lesson
+  if (!list || edits.sigs?.[String(lesson.n)] !== sig(lesson)) return lesson
   const steps: LessonStep[] = list.map((e) => {
     const s = e.o !== undefined ? lesson.steps[e.o] : undefined
     if (!s) return { title: e.title ?? 'Paso nuevo', text: e.text ?? '', ...(e.code !== undefined ? { code: e.code } : {}) }

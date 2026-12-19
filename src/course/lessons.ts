@@ -7,7 +7,7 @@ import { CLASE3 } from './clases/clase3'
 export { featuresAt, extrasAt } from './kit'
 export type { Lesson, LessonStep, Focus } from './kit'
 
-const EJ_SECUENCIA = '# Una melodía simple\nplay(64, 1)\nplay(63, 1)\nplay(61, 1)\nplay(59, 1)\n'
+const EJ_SECUENCIA = '# Una melodía simple\nplay(65, 1)\nplay(64, 1)\nplay(62, 1)\nplay(60, 1)\nplay(60, 1)\n'
 const EJ_VARIABLES = '# Ahora con variables\nmi4 = 64\nmi_b4 = 63\nre_b4 = 61\nsi3 = 59\n\n\nplay(mi4, 1)\nplay(mi_b4, 1)\nplay(re_b4, 1)\nplay(si3, 1)\n'
 const EJ_DURACION = '# Cambia las duraciones usando variables\ndo = 60\nmi = 64\nsol = 67\n\nplay(do, 1)\nplay(mi, 1)\nplay(sol, 2)\n'
 const EJ_ESTRELLITA =

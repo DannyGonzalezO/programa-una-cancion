@@ -34,7 +34,7 @@ function useTypewriter(text: string, voice: boolean) {
 }
 
 const SELECTOR: Record<Focus, string> = {
-  codigo: '.editor',
+  codigo: '.cell .toolbar .btn, .editor', // el código y, si está, el botón «Reproducir celda»
   'piano-roll': '.roll',
   instrumento: '.piano-wrap',
   reproducir: '.toolbar',
@@ -48,9 +48,10 @@ function Spotlight({ focus }: { focus: Focus }) {
   useEffect(() => {
     let raf = 0
     const tick = () => {
-      const el = document.querySelector(SELECTOR[focus])
-      el?.scrollIntoView?.({ block: 'nearest' })
-      const b = el?.getBoundingClientRect() ?? null
+      const els = SELECTOR[focus].split(',').map((q) => document.querySelector(q.trim())).filter((x): x is Element => !!x)
+      els[els.length - 1]?.scrollIntoView?.({ block: 'nearest' })
+      const rs = els.map((e) => e.getBoundingClientRect())
+      const b = rs.length ? new DOMRect(Math.min(...rs.map((x) => x.left)), Math.min(...rs.map((x) => x.top)), Math.max(...rs.map((x) => x.right)) - Math.min(...rs.map((x) => x.left)), Math.max(...rs.map((x) => x.bottom)) - Math.min(...rs.map((x) => x.top))) : null
       setR((p) => (p && b && p.x === b.x && p.y === b.y && p.width === b.width && p.height === b.height ? p : b))
       raf = requestAnimationFrame(tick)
     }
