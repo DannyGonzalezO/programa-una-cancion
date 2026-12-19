@@ -16,7 +16,20 @@ export interface RunResult {
   ok: boolean
   events: NoteEvent[]
   totalBeats: number
+  output?: string // lo que el código imprimió con print
   error?: RunError
+}
+
+/** Cómo se ejecuta una celda: las ayudas de teoría y las funciones que la clase incluye. */
+export interface RunOpts {
+  ayudas?: boolean // por defecto sí
+  extras?: string[]
+}
+
+export interface ProbeResult {
+  ok: boolean
+  value?: unknown
+  error?: { type: string; message: string }
 }
 
 export type MarkColor = 'rosa' | 'amarillo' | 'verde'

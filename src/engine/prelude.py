@@ -110,6 +110,62 @@ def acorde_menor(raiz):
 _AYUDAS = {"escala_mayor": escala_mayor, "escala_menor": escala_menor,
            "acorde_mayor": acorde_mayor, "acorde_menor": acorde_menor}
 
+# --- Salida de print: se muestra bajo la celda ---
+_out = []
+
+
+def _print(*args, sep=" ", end="\n", **_kw):
+    _out.append(sep.join(str(a) for a in args) + end)
+
+
+# --- Funciones incluidas por las clases (el estudiante las llama sin ver su código) ---
+_NOMBRES_NOTA = ["Do", "Do#", "Re", "Re#", "Mi", "Fa", "Fa#", "Sol", "Sol#", "La", "La#", "Si"]
+_ESCALAS = {
+    "mayor": ([0, 2, 4, 5, 7, 9, 11], ["I", "ii", "iii", "IV", "V", "vi", "vii_dis"],
+              ["Mayor", "Menor", "Menor", "Mayor", "Mayor", "Menor", "Disminuido"]),
+    "menor": ([0, 2, 3, 5, 7, 8, 10], ["i", "ii_dis", "III", "iv", "v", "VI", "VII"],
+              ["Menor", "Disminuido", "Mayor", "Menor", "Menor", "Mayor", "Mayor"]),
+}
+
+
+def _escala_de(tonica, tipo_escala):
+    tipo = str(tipo_escala).lower()
+    if tipo not in _ESCALAS:
+        raise ValueError('El tipo de escala debe ser "mayor" o "menor"')
+    return tipo, _ESCALAS[tipo], [_raiz(tonica) + i for i in _ESCALAS[tipo][0]]
+
+
+def crear_modulo_musical(tonica, tipo_escala="mayor"):
+    """Imprime la escala y los siete acordes (como código listo para copiar)."""
+    tipo, (_, grados, cualidades), escala = _escala_de(tonica, tipo_escala)
+    _print("# ==============================================")
+    _print("# ESCALA DE {} {}".format(_NOMBRES_NOTA[tonica % 12].upper(), tipo.upper()))
+    _print("# ==============================================")
+    _print("")
+    _print("# Notas de la escala completa")
+    _print("escala_{} = {}".format(tipo, escala))
+    _print("")
+    for i in range(7):
+        acorde = [escala[i], escala[(i + 2) % 7] + (12 if i + 2 >= 7 else 0), escala[(i + 4) % 7] + (12 if i + 4 >= 7 else 0)]
+        _print("# Grado {} - Acorde {}".format(grados[i], cualidades[i]))
+        _print("acorde_{} = {}".format(grados[i], acorde))
+        _print("")
+    return escala
+
+
+def guia_de_acordes(tonica, tipo_escala="mayor"):
+    """Imprime qué acorde se debe formar en cada grado, sin darlo hecho."""
+    tipo, (_, grados, cualidades), escala = _escala_de(tonica, tipo_escala)
+    _print("# ESCALA DE {} {}".format(_NOMBRES_NOTA[tonica % 12].upper(), tipo.upper()))
+    _print("# Notas de la escala: {}".format(escala))
+    _print("")
+    for i in range(7):
+        _print("# Grado {} -> forma un acorde {} sobre {} (fundamental {})".format(grados[i], cualidades[i], _NOMBRES_NOTA[escala[i] % 12], escala[i]))
+    return escala
+
+
+_EXTRAS = {"crear_modulo_musical": crear_modulo_musical, "guia_de_acordes": guia_de_acordes}
+
 # --- Visualizador: marcas de color sobre el instrumento ---
 _COLORS = ("rosa", "amarillo", "verde")
 _marks = []
@@ -134,18 +190,43 @@ def _error(e, filename):
     return {"type": type(e).__name__, "message": str(e), "line": line}
 
 
-def run_student_code(source):
-    """Devuelve JSON: {ok, events, totalBeats, error?}"""
-    global _events, _cursor, _names, _aliases
-    _events, _cursor = [], 0.0
-    _names, _aliases = _collect_names(source)
+def _env(ayudas, extras):
     env = {"play": play, "playNote": play, "rest": rest,  # playNote: nombre antiguo, para proyectos ya guardados
-            "__name__": "__student__", **_AYUDAS}
+           "print": _print, "__name__": "__student__"}
+    if ayudas:
+        env.update(_AYUDAS)
+    for n in extras:
+        if n in _EXTRAS:
+            env[n] = _EXTRAS[n]
+    return env
+
+
+def run_student_code(source, ayudas=True, extras=()):
+    """Devuelve JSON: {ok, events, totalBeats, output, error?}.
+    ayudas: si las funciones de teoría (escala_mayor...) están a mano; extras: funciones incluidas por la clase."""
+    global _events, _cursor, _names, _aliases, _out
+    _events, _cursor, _out = [], 0.0, []
+    _names, _aliases = _collect_names(source)
+    env = _env(ayudas, extras)
     try:
         exec(compile(source, "<celda>", "exec"), env)
     except Exception as e:  # el mensaje se muestra al estudiante
-        return json.dumps({"ok": False, "error": _error(e, "<celda>"), "events": _events, "totalBeats": _cursor})
-    return json.dumps({"ok": True, "events": _events, "totalBeats": _cursor})
+        return json.dumps({"ok": False, "error": _error(e, "<celda>"), "events": _events, "totalBeats": _cursor, "output": "".join(_out)})
+    return json.dumps({"ok": True, "events": _events, "totalBeats": _cursor, "output": "".join(_out)})
+
+
+def run_probe(source, expr, ayudas=True, extras=()):
+    """Ejecuta el código del estudiante y evalúa una expresión (para revisar sus funciones con entradas conocidas)."""
+    global _events, _cursor, _names, _aliases, _out
+    _events, _cursor, _out = [], 0.0, []
+    _names, _aliases = _collect_names(source)
+    env = _env(ayudas, extras)
+    try:
+        exec(compile(source, "<celda>", "exec"), env)
+        value = eval(compile(expr, "<prueba>", "eval"), env)
+        return json.dumps({"ok": True, "value": value}, default=list)
+    except Exception as e:
+        return json.dumps({"ok": False, "error": {"type": type(e).__name__, "message": str(e)}})
 
 
 def run_visualizer(source):

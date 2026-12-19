@@ -68,3 +68,25 @@ console.log('engine OK')
 r = run('la = 69\nplayNote(la, 1)\nplay(60, 1)')
 assert.equal(r.ok, true); assert.equal(r.events.length, 2); assert.equal(r.events[0].name, 'la')
 console.log('alias OK')
+
+// --- salida de print, ayudas opcionales, funciones incluidas y revisión con entradas conocidas ---
+const run2 = (code, ayudas, extras = []) => { py.globals.set('_src', code); py.globals.set('_ay', ayudas); py.globals.set('_ex', JSON.stringify(extras)); return JSON.parse(py.runPython('run_student_code(_src, _ay, tuple(__import__("json").loads(_ex)))')) }
+r = run2('print("hola", 3)\nplay(60, 1)', true)
+assert.equal(r.output, 'hola 3\n')
+r = run2('x = escala_mayor(60)', false)
+assert.equal(r.ok, false); assert.equal(r.error.type, 'NameError') // sin ayudas, el estudiante define las suyas
+r = run2('def escala_mayor(r):\n    return [r]\nprint(escala_mayor(60))', false)
+assert.equal(r.output, '[60]\n')
+r = run2('crear_modulo_musical(60, "mayor")', false, ['crear_modulo_musical'])
+assert.equal(r.ok, true); assert.match(r.output, /acorde_vii_dis = \[71, 74, 77\]/); assert.match(r.output, /escala_mayor = \[60, 62, 64, 65, 67, 69, 71\]/)
+r = run2('crear_modulo_musical(60, "mayor")', false)
+assert.equal(r.ok, false); assert.equal(r.error.type, 'NameError')
+r = run2('guia_de_acordes(57, "menor")', false, ['guia_de_acordes'])
+assert.match(r.output, /Grado i -> forma un acorde Menor sobre La \(fundamental 57\)/)
+r = run2('crear_modulo_musical(60, "raro")', false, ['crear_modulo_musical'])
+assert.equal(r.ok, false); assert.equal(r.error.type, 'ValueError')
+const probe = (code, expr, ayudas = false) => { py.globals.set('_src', code); py.globals.set('_ex', expr); py.globals.set('_ay', ayudas); return JSON.parse(py.runPython('run_probe(_src, _ex, _ay)')) }
+let pr = probe('def acorde_mayor(p):\n    return [p, p + 4, p + 7]', 'acorde_mayor(60)')
+assert.deepEqual(pr, { ok: true, value: [60, 64, 67] })
+pr = probe('x = 1', 'acorde_mayor(60)'); assert.equal(pr.ok, false); assert.equal(pr.error.type, 'NameError')
+console.log('clases OK')

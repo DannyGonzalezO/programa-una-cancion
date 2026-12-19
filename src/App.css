@@ -193,3 +193,15 @@
 .lesson-task{background:#fff;border:2px dashed var(--edge);padding:5px 8px}
 .lesson-task.ok{background:var(--green,#00B76C);border-style:solid;font-weight:bold}
 .bot-hint{max-width:150px;text-align:center}
+
+/* salida de print y contador de líneas bajo el editor */
+.editor-col{flex:1 1 320px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.line-count{font-size:12px}
+.out{border:1px solid var(--edge);background:var(--rowW)}
+.out-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 6px;border-bottom:1px solid var(--edge)}
+.out pre{margin:0;padding:6px;max-height:220px;overflow:auto;white-space:pre-wrap;font:var(--code-size,12px) var(--code-font,Consolas,'Courier New',monospace)}
+.editor-col .editor{flex:0 0 auto}
+.lesson-hint{font-size:13px;opacity:.85;margin:4px 0 0}
+.lesson-bot{flex-wrap:wrap;gap:8px;align-items:flex-end}
+.lesson-img{border:2px solid var(--edge);background:#000;max-width:140px;object-fit:contain}
+.lesson-bot:has(.lesson-img){width:auto;max-width:300px}

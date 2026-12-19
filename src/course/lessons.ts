@@ -1,34 +1,11 @@
 import { newCell } from '../project/store'
-import type { Project } from '../project/types'
-import { MINIMO, type Features } from './features'
+import { MINIMO } from './features'
+import { firstArgs, notes, numVars, valor, type Lesson } from './kit'
+import { CLASE2 } from './clases/clase2'
+import { CLASE3 } from './clases/clase3'
 
-export type Focus = 'codigo' | 'piano-roll' | 'instrumento' | 'reproducir' | 'celda-barra' | 'nombre'
-
-export interface LessonStep {
-  title: string
-  text: string // lo que dice el robot; los saltos de línea se respetan
-  unlock?: Partial<Features> // lo que aparece al llegar a este paso
-  focus?: Focus // parte de la interfaz que se destaca mientras el robot explica
-  code?: string // código que se pone en la celda al llegar por primera vez a este paso
-  task?: { goal: string; check: (code: string) => boolean } // actividad: se muestra «¡Lo lograste!» cuando se cumple
-}
-
-export interface Lesson {
-  n: number
-  name: string // Clase 1: Variables y Notas
-  activity: string // nombre de la actividad (aparece arriba)
-  base: Features
-  project: () => Project
-  steps: LessonStep[]
-}
-
-// ---- revisiones simples de las actividades (miran el texto del código) ----
-const count = (code: string, re: RegExp) => (code.match(re) ?? []).length
-const notes = (code: string) => count(code, /^\s*play(?:Note)?\(/gm)
-const firstArgs = (code: string) => [...code.matchAll(/play(?:Note)?\(\s*([^,)]+?)\s*,\s*([^)]+?)\s*\)/g)].map((m) => [m[1], m[2]])
-const numVars = (code: string) => count(code, /^\s*[A-Za-z_]\w*\s*=\s*\d+(\.\d+)?\s*(#.*)?$/gm)
-
-const valor = (code: string, nombre: string) => code.match(new RegExp(`^\\s*${nombre}\\s*=\\s*([\\d.]+)`, 'm'))?.[1]
+export { featuresAt, extrasAt } from './kit'
+export type { Lesson, LessonStep, Focus } from './kit'
 
 const EJ_SECUENCIA = '# Una melodía simple\nplay(60, 1)\nplay(62, 1)\nplay(64, 1)\nplay(60, 1)\n'
 const EJ_VARIABLES = '# Ahora con variables\ndo = 60\nre = 62\nmi = 64\n\nplay(do, 1)\nplay(re, 1)\nplay(mi, 1)\nplay(do, 1)\n'
@@ -51,59 +28,59 @@ export const LESSONS: Record<number, Lesson> = {
     }),
     steps: [
       {
-        title: '¡Bienvenida!',
-        text: '¡Hola! Soy Bot Lennon, tu robot guía. ¡Te doy la bienvenida al curso «Programa una canción»!\nAquí vas a hacer música escribiendo código.',
+        title: '¡Ayuda!',
+        text: '¡Ayuda! Mi nombre es Bot Lennon. Yo era un gran músico en tu mundo, pero me encerraron en este cuerpo metálico y ahora solo veo letras y números. Solamente quiero hacer música, ¡Ayudenme si pueden!',
       },
       {
-        title: 'Clase 1',
-        text: 'En esta clase vas a aprender tres cosas: cómo tocar una nota, cómo cambiar cuánto dura, y cómo ponerle nombre a las cosas con variables.\n¡Vamos de a poco!',
+        title: 'Una ayudita de mis amigos',
+        text: 'Aún sin lentes, puedo ver un poco de tu mundo... ¡Oh! Veo a unos amigos míos que te pueden ayudar: Danny, Fabián, Javiera, Martina, Ramiro. Si tienes problemas, o les faltan ideas, seguro mis amigos les podrán ayudar, ¡no duden en preguntarles!',
       },
       {
         title: 'La celda de código',
-        text: 'Esta es la celda de código. Aquí escribes instrucciones para el computador, en un lenguaje que se llama Python.\nPor ahora tiene una sola línea.',
+        text: 'Acá es donde veo todas esas letras y números, si no me equivoco, son parte de un lenguaje llamado Python. Tu deberías poder escribir cosas ahí.\nPor ahora, alguien dejó esta linea, me pregunto para qué será.',
         unlock: { editor: true },
         focus: 'codigo',
       },
       {
-        title: 'El piano roll',
-        text: 'Este es el piano roll. Dibuja tu música: cada bloque es una nota. Mientras más arriba, más aguda; mientras más a la derecha, más tarde suena.',
+        title: 'Imagina la música',
+        text: 'Imaginemos que podemos ver la música. Acá cada bloque es una nota. Mientras más arriba, es un sonido más agudo; mientras más a la derecha, más tarde suena. ¡Hay también un pianito como referencia para las notas! Llamemos esto: "piano roll"',
         unlock: { roll: true },
         focus: 'piano-roll',
       },
       {
-        title: 'El instrumento virtual',
-        text: 'Este es el instrumento virtual. Tócalo con el mouse o con el teclado del computador. ¡Prueba! Cada tecla tiene un número, y con las flechas ↑ ↓ cambias de octava.',
+        title: 'Todos tienen algo que ocultar, excepto por...',
+        text: 'Ya me caes bien. Te mostraré algo que tenía oculto... ¡Un piano! Lamentablemente yo no puedo tocarlo, pero tú seguro que si. Prueba tocarlo con el mouse o con el teclado del computador. Cada tecla tiene un número asociado a su nota, y con las flechas ↑ ↓ cambias de octava.',
         unlock: { instrument: true },
         focus: 'instrumento',
       },
       {
         title: 'Reproducir la celda',
-        text: 'Y este botón hace sonar tu código. Aprieta «Reproducir celda» y escucha qué dice tu línea de código.',
+        text: 'Ya quiero escuchar algo. Aprieta «Reproducir celda» y escucha cómo suena esa línea de código.',
         unlock: { cellPlay: true },
         focus: 'celda-barra',
       },
       {
         title: 'Actividad 1: los tonos',
-        text: 'La línea play(60, 1) toca una nota. El primer número, el 60, es el tono: qué tan grave o aguda es.\n¡Cámbialo por otro número entre 48 y 84 y vuelve a reproducir!',
+        text: '¡Música! Al parecer, la línea play(60, 1) toca una nota. El primer número que aparece, el 60, debe ser el tono: qué tan grave o agudo es el sonido.\nCámbialo por otros números entre 48 y 84 y vuelve a reproducir para que notemos la diferencia.',
         focus: 'codigo',
         code: 'play(60, 1)\n',
         task: { goal: 'Cambia el 60 por otro tono', check: (c) => firstArgs(c).some(([n]) => /^\d+$/.test(n) && n !== '60') },
       },
       {
         title: 'Actividad 2: la duración',
-        text: 'El segundo número, el 1, es la duración: cuántos tiempos suena la nota.\nCámbialo por 2, por 0.5, o por lo que quieras. ¿Qué pasa con el bloque del piano roll?',
+        text: 'Ya veo... El segundo número, el 1, es la duración: cuántos tiempos suena la nota.\nCámbialo por 2, por 0.5, o por lo que quieras. Observa cómo cambia el piano roll y dale a reproducir.',
         focus: 'codigo',
         code: 'play(60, 1)\n',
         task: { goal: 'Cambia la duración (el segundo número)', check: (c) => firstArgs(c).some(([, d]) => /^\d+(\.\d+)?$/.test(d) && d !== '1') },
       },
       {
         title: 'Una melodía',
-        text: 'Si escribes varias líneas play, suenan una después de otra, de arriba hacia abajo. Así se arma una melodía.\nEste ejemplo toca: do, re, mi, do.',
+        text: 'Entonces, si escribes varias líneas play, sonarán una después de otra, de arriba hacia abajo. O sea, ¡puedes armar una melodía!.\nEste ejemplo toca: do, re, mi, do.',
         focus: 'codigo',
         code: EJ_SECUENCIA,
       },
       {
-        title: 'Actividad 3: tu secuencia',
+        title: 'Actividad 3:  melodia y secuencia',
         text: 'Ahora tú: cambia los tonos, las duraciones, o el orden de las líneas. Hasta puedes agregar más notas. Reproduce y escucha cómo cambia la melodía.',
         focus: 'codigo',
         task: { goal: 'Modifica la melodía (al menos 3 notas)', check: (c) => notes(c) >= 3 && c.trim() !== EJ_SECUENCIA.trim() },
@@ -155,11 +132,6 @@ export const LESSONS: Record<number, Lesson> = {
       },
     ],
   },
-}
-
-/** Funciones disponibles después de avanzar hasta el paso `reached` (inclusive). */
-export function featuresAt(lesson: Lesson, reached: number): Features {
-  let f = lesson.base
-  for (const s of lesson.steps.slice(0, reached + 1)) if (s.unlock) f = { ...f, ...s.unlock }
-  return f
+  2: CLASE2,
+  3: CLASE3,
 }

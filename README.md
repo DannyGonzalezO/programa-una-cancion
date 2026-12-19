@@ -4,7 +4,7 @@ Programa utilizado para el curso "Programa una canción". Plataforma web tipo Tu
 
 ## Estado: fase 4 completa (Grabación) + instrumentos
 - Configuración: fuente del texto (11 opciones) y del código (6), incluidas en la app (funcionan sin internet), y latencia estimada del audio del equipo. Las notas en vivo (teclado, mástil y pads) se programan para sonar en el instante en que se tocan, sin el margen de 0,1 s que Tone.js agrega a la reproducción programada.
-- Menú de inicio: cinco clases (por ahora muestran «Trabajo en proceso») y **Modo Libre**, que abre el taller completo; el botón «← Menú» vuelve al inicio y guarda el proyecto.
+- Menú de inicio: seis clases (1 a 6, la última es la canción final) y **Modo Libre**, que abre el taller completo; el botón «← Menú» vuelve al inicio y guarda el proyecto.
 - Python → eventos de nota (`play`, `rest`; `playNote` sigue funcionando como nombre antiguo) con línea de origen y nombre de variable.
 - Secuenciador (Tone.js) con línea activa resaltada.
 - Multicelda: pestañas Melodía / Armonía / Ritmo, celdas con título editable, reproducir una celda o todo en paralelo, loop y tempo. La batería tiene 12 sonidos (bombo 0, caja 2, aro 3, hi-hat 4, hi-hat abierto 5, tom medio 7, tom agudo 8, crash 9, ride 10, tom grave 11, splash 12, china 13) y 4 kits a elegir por celda: el sintetizado y tres con muestras reales (rock, abierta y potente; CC0, Karoryfer). El proyecto se guarda en el navegador (localStorage).
@@ -40,3 +40,7 @@ node scripts/test-engine.mjs   # prueba del preludio de Python en Node
 4. ✔ Grabación y transcripción a código.
 5. Actividades (JSON de lecciones y validadores).
 6. Canción final, exportar audio, guitarra y bajo.
+
+## Clases
+
+Cada clase está en `src/course/clases/` (la 1 en `src/course/lessons.ts`). Un paso puede desbloquear partes de la interfaz, agregar celdas, mostrar una pestaña, prestar funciones (`extras`) y traer una actividad que se revisa mirando las celdas (`check`) o probando las funciones del estudiante con entradas conocidas (`tests`). `npx tsx scripts/export-guion.ts` exporta todo el guion a texto.

@@ -10,6 +10,7 @@ import { PianoRoll } from './PianoRoll'
 export interface CellResult {
   events: NoteEvent[]
   totalBeats: number
+  output?: string // lo que imprimió el código
   error?: RunError
 }
 
@@ -31,6 +32,9 @@ interface Props {
   features?: Features
 }
 
+/** Líneas con código (sin contar las vacías ni los comentarios). */
+export const codeLines = (code: string) => code.split('\n').filter((l) => l.trim() !== '' && !l.trim().startsWith('#')).length
+
 export function CellView({ cell, result, beat, active, showVars, playing, viz, unlocked, keyboard, recording, onChange, onFocus, onPlay, onDelete, features = FULL }: Props) {
   const color = GROUP_COLOR[cell.group]
   const drum = instrumentOf(cell.group) === 'drums'
@@ -51,6 +55,7 @@ export function CellView({ cell, result, beat, active, showVars, playing, viz, u
           <button className={`btn ${cell.view === 'editor' ? 'on' : ''}`} aria-pressed={cell.view === 'editor'} onClick={() => onChange({ view: 'editor' })}>Editor</button>
           <button className={`btn ${cell.view === 'lab' ? 'on' : ''}`} aria-pressed={cell.view === 'lab'} onClick={() => onChange({ view: 'lab' })}>Laboratorio</button>
         </span>}
+        {features.mute && <button className={`btn ${cell.muted ? 'on' : ''}`} aria-pressed={!!cell.muted} onClick={() => onChange({ muted: !cell.muted })}>{cell.muted ? 'Silenciada 🔇' : 'Silenciar'}</button>}
         {drum && features.sound && <label>Kit <select className="sk" aria-label="Kit de la celda" value={cell.kit} onChange={(e) => onChange({ kit: e.target.value as Kit })}>{KITS.map((k) => <option key={k} value={k}>{KIT_LABEL[k]}</option>)}</select></label>}
         {!drum && (
           <>
@@ -64,7 +69,11 @@ export function CellView({ cell, result, beat, active, showVars, playing, viz, u
         <LabView cell={cell} result={result} viz={viz} beat={beat} active={active} showVars={showVars} unlocked={unlocked} keyboard={keyboard} color={color} onViz={(script) => onChange({ viz: script })} onBoard={(board: Board) => onChange(boardPatch(board))} onSound={(sound: Sound) => onChange({ sound })} onKit={(kit) => onChange({ kit })} recording={recording} />
       ) : (
       <div className="cols">
-        {features.editor && <CodeEditor code={cell.code} onChange={(code) => onChange({ code })} activeLines={activeLines} errorLine={result?.error?.line ?? null} label={`Código de ${cell.title}`} />}
+        {features.editor && <div className="editor-col">
+          <CodeEditor code={cell.code} onChange={(code) => onChange({ code })} activeLines={activeLines} errorLine={result?.error?.line ?? null} label={`Código de ${cell.title}`} />
+          {features.lineCount && <div className="muted line-count" role="status">{codeLines(cell.code)} {codeLines(cell.code) === 1 ? 'línea' : 'líneas'} de código</div>}
+          {result?.output && <div className="out"><div className="out-bar"><b>Salida</b><button className="btn" onClick={() => void navigator.clipboard?.writeText(result.output!)}>Copiar salida</button></div><pre aria-label="Salida del código">{result.output}</pre></div>}
+        </div>}
         {features.roll && <div className="roll-wrap">
           <PianoRoll events={result?.events ?? []} totalBeats={result?.totalBeats ?? 4} beat={beat} active={active} showVars={showVars} octUp={cell.octUp} octDown={cell.octDown} drum={drum} color={color} />
           {result?.error && <div className="error">{result.error.type}: {result.error.message}{result.error.line ? ` (línea ${result.error.line})` : ''}</div>}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { runCode, runVisualizer } from './engine/runner'
+import { runCode, runProbe, runVisualizer } from './engine/runner'
 import { play, preloadKit, preloadSound, setBpm, setLoop, startRecording, stop, stopRecording, update } from './engine/sequencer'
 import { transcribe, type Transcription } from './engine/transcribe'
 import { localBeat, type CellTrack } from './engine/timeline'
@@ -15,7 +15,8 @@ import type { VizState } from './ui/LabView'
 import type { RecState } from './ui/RecordingPanel'
 import { ClaseEnProceso, StartMenu } from './ui/StartMenu'
 import { FULL, type Features } from './course/features'
-import { LESSONS, featuresAt, type Lesson } from './course/lessons'
+import { LESSONS, extrasAt, featuresAt, type Lesson, type LessonStep } from './course/lessons'
+import type { TaskCtx } from './course/kit'
 import { LessonPopup, RobotCorner } from './ui/Lesson'
 import { SettingsDialog } from './ui/SettingsDialog'
 import { DrumPads } from './ui/DrumPads'
@@ -50,21 +51,42 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
   const [popup, setPopup] = useState(!!lesson)
   const [trabajando, setTrabajando] = useState(false) // el alumno está haciendo una actividad y el robot espera
   const features: Features = lesson ? featuresAt(lesson, reached) : FULL
-  const snaps = useRef<Record<number, string>>({}) // código de la celda tal como quedó al salir de cada paso
+  const runOpts = { ayudas: lesson?.ayudas !== false, extras: lesson ? extrasAt(lesson, reached) : [] }
+  const optsKey = JSON.stringify(runOpts)
+  const optsRef = useRef(runOpts)
+  optsRef.current = runOpts
+  const [groupSel, setGroup] = useState<Group>(lesson?.base.tabs[0] ?? 'melodia')
+  const group: Group = features.tabs.includes(groupSel) ? groupSel : features.tabs[0]
+  const snaps = useRef<Record<number, Record<string, string>>>({}) // código de cada celda tal como quedó al salir de cada paso
+  /** Celdas y código que pone un paso al llegar a él por primera vez. */
+  const applyStep = (p: Project, s: LessonStep): Project => {
+    let cells = p.cells
+    if (s.cells) {
+      const made = s.cells.map((c, i) => newCell(c.group, i + 1, { title: c.title, code: c.code, ...(c.sound ? { sound: c.sound } : {}), ...(c.kit ? { kit: c.kit } : {}) }))
+      cells = s.replace ? made : [...cells, ...made]
+    }
+    if (s.code !== undefined) { const code = s.code; cells = cells.map((x, i) => (i === 0 ? { ...x, code } : x)) }
+    return cells === p.cells ? p : { ...p, cells }
+  }
   const goStep = (n: number) => {
     if (lesson) {
-      snaps.current[step] = projectRef.current.cells[0]?.code ?? ''
-      // al volver a un paso se recupera el código que había al salir de él; la primera vez se pone el código del paso (si lo tiene)
-      const code = snaps.current[n] ?? lesson.steps[n].code
-      if (code !== undefined) setProject((p) => ({ ...p, cells: p.cells.map((x, i) => (i === 0 ? { ...x, code } : x)) }))
+      const cur = projectRef.current
+      snaps.current[step] = Object.fromEntries(cur.cells.map((c) => [c.id, c.code]))
+      const s = lesson.steps[n]
+      const saved = snaps.current[n]
+      // al volver a un paso se recupera el código que había al salir de él; la primera vez se aplica lo que trae el paso
+      if (saved && Object.keys(saved).every((id) => cur.cells.some((c) => c.id === id))) {
+        setProject((p) => ({ ...p, cells: p.cells.map((c) => (saved[c.id] !== undefined ? { ...c, code: saved[c.id] } : c)) }))
+      } else setProject((p) => applyStep(p, s))
+      if (s.tab) setGroup(s.tab)
     }
     setTrabajando(false)
     setStep(n)
     setReached((r) => Math.max(r, n))
   }
+  const [tests, setTests] = useState<TaskCtx['tests']>({ state: 'none' })
   const [results, setResults] = useState<Record<string, CellResult>>({})
   const [view, setView] = useState<'celdas' | 'arreglo'>('celdas')
-  const [group, setGroup] = useState<Group>('melodia')
   const [mode, setMode] = useState<Mode | null>(null)
   const [beat, setBeat] = useState<number | null>(null)
   const [active, setActive] = useState<Record<string, NoteEvent[]>>({})
@@ -87,18 +109,18 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
   /** Celdas que suenan en un modo. En solitario la celda suena una vez desde el inicio. */
   const tracksFor = (m: Mode, p: Project, res: Record<string, CellResult>): CellTrack[] =>
     p.cells
-      .filter((c) => (m === 'all' || c.id === m) && (res[c.id]?.totalBeats ?? 0) > 0)
+      .filter((c) => (m === 'all' ? !c.muted : c.id === m) && (res[c.id]?.totalBeats ?? 0) > 0)
       .map((c) => ({
         id: c.id, instrument: instrumentOf(c.group), sound: c.sound, kit: c.kit, events: res[c.id]!.events, totalBeats: res[c.id]!.totalBeats,
         startBar: m === 'all' ? c.startBar : 1, repeat: m === 'all' ? c.repeat : 1,
       }))
 
   const runCell = async (c: Cell) => {
-    const r = await runCode(c.code)
+    const r = await runCode(c.code, optsRef.current)
     setResults((prev) => {
       const old = prev[c.id]
       // con error se conserva la última versión válida (visual y sonido)
-      const next: CellResult = r.ok ? { events: r.events, totalBeats: r.totalBeats } : { events: old?.events ?? [], totalBeats: old?.totalBeats ?? 0, error: r.error }
+      const next: CellResult = r.ok ? { events: r.events, totalBeats: r.totalBeats, output: r.output } : { events: old?.events ?? [], totalBeats: old?.totalBeats ?? 0, output: r.output, error: r.error }
       const merged = { ...prev, [c.id]: next }
       resultsRef.current = merged
       return merged
@@ -109,11 +131,12 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
   useEffect(() => {
     const t = setTimeout(() => {
       for (const c of project.cells) {
-        if (lastCode.current[c.id] !== c.code) { lastCode.current[c.id] = c.code; void runCell(c) }
+        const key = optsKey + '|' + c.code
+        if (lastCode.current[c.id] !== key) { lastCode.current[c.id] = key; void runCell(c) }
       }
     }, 400)
     return () => clearTimeout(t)
-  }, [project.cells])
+  }, [project.cells, optsKey])
 
   // Ejecuta los scripts de visualizador que cambiaron (con espera), al abrir y al editar.
   useEffect(() => {
@@ -156,7 +179,7 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
     if (modeRef.current === m) { finish(); return }
     // si alguna celda aún no se ha ejecutado, se ejecuta antes de sonar
     for (const c of projectRef.current.cells) {
-      if ((m === 'all' || c.id === m) && !resultsRef.current[c.id]) { lastCode.current[c.id] = c.code; await runCell(c) }
+      if ((m === 'all' || c.id === m) && !resultsRef.current[c.id]) { lastCode.current[c.id] = optsKey + '|' + c.code; await runCell(c) }
     }
     const tracks = tracksFor(m, projectRef.current, resultsRef.current)
     if (tracks.length === 0) return
@@ -167,7 +190,7 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
 
   const recordCell = async (c: Cell) => {
     finish()
-    for (const o of projectRef.current.cells) if (!resultsRef.current[o.id]) { lastCode.current[o.id] = o.code; await runCell(o) }
+    for (const o of projectRef.current.cells) if (!resultsRef.current[o.id]) { lastCode.current[o.id] = optsKey + '|' + o.code; await runCell(o) }
     const others = backing ? tracksFor('all', projectRef.current, resultsRef.current).filter((t) => t.id !== c.id) : []
     setTakes((t) => { const { [c.id]: _, ...rest } = t; return rest })
     setRecCell({ id: c.id, state: { phase: 'count', count: 1 } })
@@ -209,6 +232,39 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
   const soundingDrums = project.cells
     .filter((c) => instrumentOf(c.group) === 'drums')
     .flatMap((c) => (active[c.id] ?? []).flatMap((e) => e.pitches))
+  // Revisión de las funciones del estudiante con entradas conocidas (actividades con `tests`)
+  const taskNow = lesson?.steps[step].task
+  const testCode = taskNow?.tests ? project.cells[taskNow.cell ?? 0]?.code ?? '' : ''
+  useEffect(() => {
+    const t = taskNow?.tests
+    if (!t) { setTests({ state: 'none' }); return }
+    setTests({ state: 'pending' })
+    let cancelled = false
+    const h = setTimeout(async () => {
+      for (const x of t) {
+        const r = await runProbe(testCode, x.expr, optsRef.current)
+        if (cancelled) return
+        if (!r.ok) {
+          const e = r.error
+          setTests({ state: 'fail', message: e?.type === 'NameError' ? `Todavía falta algo: ${e.message}` : `Al probar ${x.expr} hubo un error: ${e?.type}: ${e?.message}` })
+          return
+        }
+        if (JSON.stringify(r.value) !== JSON.stringify(x.expect)) {
+          setTests({ state: 'fail', message: x.hint ?? `${x.expr} debería dar ${JSON.stringify(x.expect)}, pero da ${JSON.stringify(r.value)}` })
+          return
+        }
+      }
+      if (!cancelled) setTests({ state: 'ok' })
+    }, 600)
+    return () => { cancelled = true; clearTimeout(h) }
+  }, [step, testCode, optsKey])
+  const taskCtx: TaskCtx = {
+    cells: project.cells.map((c) => {
+      const r = results[c.id]
+      return { group: c.group, title: c.title, code: c.code, beats: r?.totalBeats ?? 0, events: r?.events ?? [], output: r?.output ?? '', startBar: c.startBar, muted: !!c.muted, ok: !!r && !r.error }
+    }),
+    tests,
+  }
   const countOf = (g: Group) => project.cells.filter((c) => c.group === g).length
   const groupCells = project.cells.filter((c) => c.group === group)
   // Solo un instrumento responde al teclado del computador: el primer Laboratorio visible o, si no hay, el de abajo.
@@ -291,7 +347,7 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
           </>
         )}
       </div>}
-    {lesson && popup && <LessonPopup code={project.cells[0]?.code ?? ''} voice={settings.robotVoice} lesson={lesson} step={step} onStep={goStep} onClose={() => { setPopup(false); setTrabajando(false) }} onWork={() => { setPopup(false); setTrabajando(true) }} />}
+    {lesson && popup && <LessonPopup ctx={taskCtx} voice={settings.robotVoice} lesson={lesson} step={step} onStep={goStep} onClose={() => { setPopup(false); setTrabajando(false) }} onWork={() => { setPopup(false); setTrabajando(true) }} />}
     {lesson && !popup && <RobotCorner trabajando={trabajando} onClick={() => { if (trabajando) goStep(step + 1); setPopup(true) }} />}
     {showSettings && <SettingsDialog settings={settings} onChange={updateSettings} onClose={() => setShowSettings(false)} />}
     </div>

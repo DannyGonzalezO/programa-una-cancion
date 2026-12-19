@@ -1,4 +1,4 @@
-import type { RunResult, VizResult } from './types'
+import type { ProbeResult, RunOpts, RunResult, VizResult } from './types'
 
 let worker: Worker | null = null
 let seq = 0
@@ -30,13 +30,15 @@ function getWorker() {
   return worker
 }
 
-function send<T>(code: string, kind: 'run' | 'viz'): Promise<T> {
+function send<T>(msg: { code: string; kind: 'run' | 'viz' | 'probe'; expr?: string; opts?: RunOpts }): Promise<T> {
   return new Promise((ok, fail) => {
     const id = ++seq
     pending.set(id, { ok: ok as (r: never) => void, fail })
-    getWorker().postMessage({ id, code, kind })
+    getWorker().postMessage({ id, ...msg })
   })
 }
 
-export const runCode = (code: string) => send<RunResult>(code, 'run')
-export const runVisualizer = (code: string) => send<VizResult>(code, 'viz')
+export const runCode = (code: string, opts: RunOpts = {}) => send<RunResult>({ code, kind: 'run', opts })
+export const runVisualizer = (code: string) => send<VizResult>({ code, kind: 'viz' })
+/** Ejecuta el código y evalúa `expr` (para revisar las funciones del estudiante con entradas conocidas). */
+export const runProbe = (code: string, expr: string, opts: RunOpts = {}) => send<ProbeResult>({ code, kind: 'probe', expr, opts })

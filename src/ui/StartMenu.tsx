@@ -4,6 +4,7 @@ export const CLASES = [
   'Clase 3: Paralelismo e instrumentalización',
   'Clase 4: Escalas y Listas',
   'Clase 5: Funciones y Acordes',
+  'Clase 6: Canción final',
 ]
 
 interface Props {

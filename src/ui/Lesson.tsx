@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { FEATURE_LABEL, type Features } from '../course/features'
 import type { Focus, Lesson } from '../course/lessons'
+import type { LessonStep, TaskCtx } from '../course/kit'
 import { blip } from '../engine/voice'
 import { Robot } from './Robot'
 
@@ -63,7 +64,7 @@ function Spotlight({ focus }: { focus: Focus }) {
 interface PopupProps {
   voice: boolean
   onWork: () => void // el alumno empieza la actividad: la ventana se esconde y el robot queda esperando
-  code: string // código actual de la celda (para revisar las actividades)
+  ctx: TaskCtx // las celdas del estudiante y lo que sonó (para revisar las actividades)
   lesson: Lesson
   step: number
   onStep: (n: number) => void
@@ -71,7 +72,17 @@ interface PopupProps {
 }
 
 /** Ventana con las explicaciones del robot; se avanza y retrocede con las flechas. */
-export function LessonPopup({ lesson, step, onStep, onClose, voice, code, onWork }: PopupProps) {
+/** ¿Se cumplió la actividad? Y qué mensaje mostrar mientras tanto. */
+export function taskStatus(task: NonNullable<LessonStep['task']>, ctx: TaskCtx) {
+  const code = ctx.cells[task.cell ?? 0]?.code ?? ''
+  const checked = task.check ? task.check(code, ctx) : true
+  const tested = !task.tests || ctx.tests.state === 'ok'
+  const goal = typeof task.goal === 'function' ? task.goal(code, ctx) : task.goal
+  const hint = checked && task.tests && ctx.tests.state === 'fail' ? ctx.tests.message : undefined
+  return { ok: checked && tested, goal, hint }
+}
+
+export function LessonPopup({ lesson, step, onStep, onClose, voice, ctx, onWork }: PopupProps) {
   const total = lesson.steps.length
   const s = lesson.steps[step]
   const spoken = s.task ? `${s.text}\nCuando termines, ¡presiona sobre mí!` : s.text
@@ -110,11 +121,14 @@ export function LessonPopup({ lesson, step, onStep, onClose, voice, code, onWork
       <section className="win dialog lesson-pop" role="dialog" aria-label={`Instrucciones: ${lesson.name}`}>
         <div className="ttl cell-ttl"><span className="grow">{lesson.name}</span><button className="cb" aria-label="Cerrar instrucciones" onClick={onClose}>×</button></div>
         <div className="lesson-body">
-          <div className="lesson-bot"><Robot size={focus ? 70 : 110} /></div>
+          <div className="lesson-bot"><Robot size={focus ? 70 : 110} />{s.imagen && <img className="lesson-img" src={`${import.meta.env.BASE_URL}robot/${s.imagen}`} height={focus ? 90 : 130} alt="Bingo, el gato baterista" />}</div>
           <div className="lesson-text">
             <h2>{s.title}</h2>
             <p onClick={tw.skip} title={tw.done ? undefined : 'Clic para ver todo el texto'}>{tw.shown}<span style={{ visibility: 'hidden' }}>{tw.rest}</span></p>
-            {s.task && <p className={`lesson-task ${s.task.check(code) ? 'ok' : ''}`} role="status">{s.task.check(code) ? '✔ ¡Lo lograste!' : `🎯 Actividad: ${s.task.goal}`}</p>}
+            {s.task && (() => { const t = taskStatus(s.task!, ctx); return (<>
+              <p className={`lesson-task ${t.ok ? 'ok' : ''}`} role="status">{t.ok ? '✔ ¡Lo lograste!' : `🎯 Actividad: ${t.goal}`}</p>
+              {!t.ok && t.hint && <p className="lesson-hint" role="status">💡 {t.hint}</p>}
+            </>) })()}
             {tw.done && unlocked.length > 0 && <p className="lesson-unlock" role="status">🔓 Desbloqueaste: {unlocked.join(', ')}.</p>}
           </div>
         </div>
