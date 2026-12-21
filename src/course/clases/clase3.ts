@@ -1,7 +1,7 @@
 import { newCell } from '../../project/store'
 import type { Group } from '../../project/types'
 import { MINIMO } from '../features'
-import { casi, deGrupo, notasDistintas, numVars, type Lesson } from '../kit'
+import { casi, deGrupo, type Lesson } from '../kit'
 
 // TEXTOS PROVISORIOS: sirven para probar la dinámica; se van a refinar.
 // Números de batería de la plataforma: bombo 0, caja 2, hi-hat 4, tom grave 11, tom medio 7, tom agudo 8.
@@ -11,15 +11,8 @@ const BOMBO = '# Esta celda toca solo el bombo durante 4 compases\n# Fíjate có
 const CAJA = '# Sonidos disponibles:\n# caja = 2\n# tom grave = 11\n# tom medio = 7\n# tom agudo = 8\ncaja = 2\n\nfor i in range(4):\n    # Escribe aquí tu patrón de caja y toms\n    # Usa rest(...) para los silencios\n    rest(4)\n'
 const BATERIA = '# Acompañamiento de batería (4 compases)\nbombo = 0\ncaja = 2\nhihat = 4\n\nfor i in range(4):\n    play(bombo, 0.5)\n    play(hihat, 0.5)\n    play(caja, 0.5)\n    play(hihat, 0.5)\n    play(bombo, 0.5)\n    play(hihat, 0.5)\n    play(caja, 0.5)\n    play(hihat, 0.5)\n'
 const MELODIA = '# Melodía de ejemplo (16 tiempos)\nre = 62\nfa = 65\nsol = 67\nla = 69\ndo = 72\n\nfor i in range(2):\n    play(re, 0.5)\n    play(fa, 0.5)\n    play(sol, 1)\n    play(la, 1)\n    play(sol, 0.5)\n    play(fa, 0.5)\n    play(re, 1)\n    play(do, 1)\n    play(la, 2)\n'
-const seccion = (n: number, golpes: string) =>
-  `# Sección ${n} - Batería\nbombo = 0\ncaja = 2\nhihat = 4\n\n# Patrón ${n}: 3 compases\nfor i in range(3):\n${golpes}\n# Break ${n}: 1 compás\nplay(caja, 0.5)\nplay(caja, 0.5)\nplay(caja, 1)\nplay(bombo, 2)\n`
-const G = (l: string[]) => l.map((x) => `    play(${x})\n`).join('')
-const PAT = [
-  G(['bombo, 0.5', 'hihat, 0.5', 'caja, 0.5', 'hihat, 0.5', 'bombo, 0.5', 'hihat, 0.5', 'caja, 0.5', 'hihat, 0.5']),
-  G(['bombo, 1', 'caja, 1', 'bombo, 1', 'caja, 0.5', 'caja, 0.5']),
-  G(['bombo, 0.5', 'bombo, 0.5', 'caja, 1', 'hihat, 0.5', 'bombo, 0.5', 'caja, 1']),
-]
-const melodiaVacia = (n: number) => `# Sección ${n} - Melodía (suena en paralelo con la batería)\n# Define tus notas con variables:\n\n\n# Escribe tu melodía aquí.\n# Debe durar lo mismo que la batería: 16 tiempos\n`
+const ritmoVacio = '# Mi ritmo: 4 compases (16 tiempos)\n# Sonidos: bombo = 0, caja = 2, hi-hat = 4, toms = 11, 7 y 8\nbombo = 0\ncaja = 2\nhihat = 4\n\n# Escribe tu ritmo aquí\n'
+const melodiaVacia = '# Mi melodía: 4 compases (16 tiempos)\n# Define tus notas con variables:\n\n\n# Escribe tu melodía aquí\n'
 
 const base = { ...MINIMO, editor: true, roll: true, instrument: true, cellPlay: true, loop: true, sound: true, lineCount: true, tabs: ['ritmo'] as Group[] }
 
@@ -34,25 +27,25 @@ export const CLASE3: Lesson = {
   }),
   steps: [
     {
-      title: 'Paralelismo',
-      text: '¡Hola otra vez! Bingo quedó tan contento con su beat que quiere formar una banda. Pero una banda toca todo a la vez: el baterista, el bajista y la cantante, cada uno con lo suyo.\nEso se llama paralelismo, y hoy vamos a hacer que varias cosas suenen al mismo tiempo.',
+      title: 'Pensando en Bingo',
+      text: 'Estaba pensando en mi amigo Bingo. Es muy talentoso, toca cada tambor de la batería con una precisión increíble, es como si cada pata que usa para tocar sus tambores tuviera un cerebro propio... Hace muchas cosas paralelas al mismo tiempo...',
       imagen: 'bingo.gif',
     },
     {
-      title: 'Dos capas',
-      text: 'Bingo toca el hi-hat con una pata y el bombo con un pie... pero el computador no tiene patas. Así que ahora tienes dos celdas: una toca solo el hi-hat y la otra solo el bombo. Cada celda es una capa de la música.\nReproduce cada una por separado con «Reproducir celda» y luego las dos juntas con «Reproducir todo», arriba.',
+      title: 'Paralelismo',
+      text: 'BzzzzzTTT --- aGH! mI CABeZA! ----- nueva... información computacional.....\nA la ejecución de procesos paralelos e independientes, es decir, que se van ejecutando al mismo tiempo sin depender entre ellos, en la computación se le llama "paralelismo".\nEn el caso de este mundo virtual, tenemos celdas. Hasta ahora habíamos trabajado solamente con una a la vez, lo que nos permitió hacer melodías y ritmos, pero en realidad, se pueden escribir varias por separado, y sonar sincronizadas al mismo tiempo.\nEn este ejemplo rítmico, una celda toca solo el hi-hat y la otra solo el bombo. Cada celda es una capa de la música.\nReproduce cada una por separado con "Reproducir celda" y luego las dos juntas con "Reproducir todo", arriba.',
       focus: 'reproducir',
     },
     {
       title: 'Silenciar una capa',
-      text: 'A veces conviene escuchar una capa sola. Con el botón «Silenciar» de cada celda, esa capa deja de sonar cuando usas «Reproducir todo».\n¡Pruébalo! Silencia una celda y reproduce todo, luego actívala de nuevo.',
+      text: 'A veces, querrás solamente escuchar algunas capas. Con el botón "Silenciar" de cada celda, esa capa deja de sonar cuando usas "Reproducir todo".\n¡Pruébalo! Silencia una celda y reproduce todo, luego actívala de nuevo.',
       unlock: { mute: true },
       focus: 'celda-barra',
       task: { goal: 'Silencia una celda y escucha cómo cambia', check: (_c, x) => x.cells.some((c) => c.muted) },
     },
     {
       title: 'Actividad 1: caja y toms',
-      text: 'Te agregué una tercera celda para otra capa: la caja y los toms. El tom grave es el 11, el medio es el 7 y el agudo es el 8.\nEscribe un patrón de 4 compases (16 tiempos) con la caja y al menos un tom. Usa rest para los silencios.',
+      text: 'Así como pueden ser dos, también pueden ser tres. Agregué una tercera celda para otra capa: la caja y los toms. El tom grave es el 11, el medio es el 7 y el agudo es el 8.\nEscribe un patrón de 4 compases (16 tiempos) con la caja y al menos un tom que acompañen al bombo y al hi-hat. Recuerda usar rest para los silencios.',
       cells: [{ group: 'ritmo', title: 'Caja y toms', code: CAJA }],
       focus: 'codigo',
       task: {
@@ -62,7 +55,7 @@ export const CLASE3: Lesson = {
     },
     {
       title: 'Ritmo y melodía',
-      text: 'El paralelismo también sirve para juntar ritmo y melodía. Ahora tienes una celda de batería y una de melodía; la melodía está en la pestaña Melodía.\nReproduce todo y escucha cómo se acompañan.',
+      text: 'Si antes usamos celdas para hacer melodías, y también para hacer ritmos, entonces ahora podríamos tener ritmos y melodías al mismo tiempo con paralelismo. Cada una está en pestañas separadas, "Melodía" con una celda de piano, y "Ritmo" con una celda de batería.\nReproduce todo y escucha cómo se acompañan.',
       unlock: { tabs: ['ritmo', 'melodia'] },
       cells: [{ group: 'ritmo', title: 'Batería', code: BATERIA }, { group: 'melodia', title: 'Melodía', code: MELODIA }],
       replace: true,
@@ -70,36 +63,23 @@ export const CLASE3: Lesson = {
       focus: 'reproducir',
     },
     {
-      title: 'Actividad final: una melodía para cada sección',
-      text: 'Armé tres secciones de batería: cada una con 3 compases de patrón y 1 de break, o sea 16 tiempos.\nTu misión: escribir una melodía para cada sección en su celda de Melodía. Cada melodía debe durar también 16 tiempos, usar al menos 3 notas distintas y tener variables con nombres de nota.',
+      title: 'Actividad final: Code Together',
+      text: 'Recordarás que hace poco ayudamos a Bingo, creando una sección rítmica que acompañe la melodía de su banda. Inspirado por esa obra de colaboración, se me ocurrió una idea.\nVas a hacer una pequeña pieza musical, de 4 compases (16 tiempos) con sección rítmica y sección melódica de manera paralela. Cuando sea el momento, con ayuda de mis amigos presentes en la sala, recibirás la parte rítmica o la parte melódica de alguien más, y tendrás que colaborar para completar la parte restante ¡Como si fueran integrantes de una banda haciendo sus secciones por separado!',
       cells: [
-        { group: 'ritmo', title: 'Batería 1', code: seccion(1, PAT[0]) },
-        { group: 'melodia', title: 'Melodía 1', code: melodiaVacia(1) },
-        { group: 'ritmo', title: 'Batería 2', code: seccion(2, PAT[1]) },
-        { group: 'melodia', title: 'Melodía 2', code: melodiaVacia(2) },
-        { group: 'ritmo', title: 'Batería 3', code: seccion(3, PAT[2]) },
-        { group: 'melodia', title: 'Melodía 3', code: melodiaVacia(3) },
+        { group: 'ritmo', title: 'Mi ritmo', code: ritmoVacio },
+        { group: 'melodia', title: 'Mi melodía', code: melodiaVacia },
       ],
       replace: true,
       tab: 'melodia',
       focus: 'codigo',
       task: {
-        goal: 'Tres melodías de 16 tiempos, con 3 notas distintas y variables',
-        check: (_c, x) => { const m = deGrupo(x, 'melodia'); return m.length >= 3 && m.slice(0, 3).every((c) => c.ok && casi(c.beats, 16) && notasDistintas(c) >= 3 && numVars(c.code) >= 3) },
+        goal: 'Una melodía de 4 compases y un ritmo de 4 compases.',
+        check: (_c, x) => { const m = deGrupo(x, 'melodia')[0], r = deGrupo(x, 'ritmo')[0]; return !!m && !!r && m.ok && r.ok && casi(m.beats, 16) && casi(r.beats, 16) && m.events.length >= 4 && r.events.length >= 4 },
       },
     },
     {
-      title: 'Ordenar las secciones',
-      text: 'Ahora que tienes tres secciones, hay que decidir cuándo suena cada una. Para eso existe la vista Arreglo (arriba).\nAhí cada celda tiene un compás de inicio. Haz que la sección 2 empiece en el compás 5 y la sección 3 en el compás 9. Así suenan una después de otra.',
-      unlock: { views: true },
-      task: {
-        goal: 'Batería 2 y Melodía 2 en el compás 5; Batería 3 y Melodía 3 en el compás 9',
-        check: (_c, x) => x.cells.length >= 6 && [5, 5, 9, 9].every((b, i) => x.cells[i + 2].startBar === b),
-      },
-    },
-    {
-      title: '¡Terminaste!',
-      text: '¡Lo lograste! Bingo ya tiene su banda. Hoy aprendiste que varias celdas pueden sonar a la vez, y que la vista Arreglo ordena cuándo entra cada una.\nCon «Reproducir todo» escucha la canción completa de tres secciones.',
+      title: 'All Together Now',
+      text: 'Eso es, todos juntos podemos colaborar y ayudarnos, inspirar y sorprendernos, es la magia de crear con más personas, por eso, si tienes dudas, o simplemente quieres preguntar o compartir algo, ¡mira a tu lado y podrías encontrar a alguien!',
       imagen: 'bingo.gif',
     },
   ],
