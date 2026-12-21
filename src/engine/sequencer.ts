@@ -298,7 +298,7 @@ function recOff(pitch: number) {
 }
 
 /** Cuenta previa de 4 tiempos con metrónomo; luego graba lo que se toque. `backing` suena en loop de fondo. */
-export async function startRecording(bpm: number, backing: CellTrack[], h: RecHandlers) {
+export async function startRecording(bpm: number, backing: CellTrack[], h: RecHandlers, countIn = COUNT_IN_BEATS) {
   await Tone.start()
   stop()
   stopRecording()
@@ -307,10 +307,10 @@ export async function startRecording(bpm: number, backing: CellTrack[], h: RecHa
   const tr = transport()
   tr.bpm.value = bpm
   const beatSecs = 60 / bpm
-  const t0 = Tone.immediate() + 0.1 + COUNT_IN_BEATS * beatSecs
+  const t0 = Tone.immediate() + 0.1 + countIn * beatSecs
   rec = { t0, bpm, open: new Map(), notes: [], started: false, timers: [] }
-  for (let i = 0; i < COUNT_IN_BEATS; i++) {
-    const at = t0 - (COUNT_IN_BEATS - i) * beatSecs
+  for (let i = 0; i < countIn; i++) {
+    const at = t0 - (countIn - i) * beatSecs
     clickSynth.triggerAttackRelease(i === 0 ? 'G5' : 'C5', 0.03, at)
     rec.timers.push(window.setTimeout(() => h.onCountIn(i + 1), Math.max(0, (at - Tone.immediate()) * 1000)))
   }

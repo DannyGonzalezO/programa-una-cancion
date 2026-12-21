@@ -105,7 +105,7 @@ export function loadProject(key: string = KEY, fallback: () => Project = default
       const p = JSON.parse(raw) as Project
       if (Array.isArray(p.cells) && p.cells.every((c) => typeof c.id === 'string' && typeof c.code === 'string')) {
         // proyectos guardados con versiones anteriores: se completan los campos nuevos
-        return { bpm: Number(p.bpm) || 100, cells: p.cells.map((c) => ({ ...MISSING_FIELDS, ...c })) }
+        return { bpm: Number(p.bpm) || 100, beatsPerBar: [2, 3, 4, 5, 6, 7].includes(Number(p.beatsPerBar)) ? Number(p.beatsPerBar) : 4, cells: p.cells.map((c) => ({ ...MISSING_FIELDS, ...c })) }
       }
     }
   } catch { /* se usa el proyecto por defecto */ }

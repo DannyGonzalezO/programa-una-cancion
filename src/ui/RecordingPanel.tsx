@@ -1,3 +1,5 @@
+import { useContext } from 'react'
+import { CompasContext } from './compas'
 import type { Transcription } from '../engine/transcribe'
 
 export type RecState = { phase: 'count'; count: number } | { phase: 'rec' } | null
@@ -16,6 +18,7 @@ interface Props {
 }
 
 export function RecordingPanel({ drum, rec, busy, backing, take, onBacking, onRecord, onStop, onAppend, onDiscard }: Props) {
+  const bpb = useContext(CompasContext)
   return (
     <div className="rec" aria-label="Grabación">
       <div className="rec-bar">
@@ -29,7 +32,7 @@ export function RecordingPanel({ drum, rec, busy, backing, take, onBacking, onRe
         <span role="status" className="muted">
           {rec?.phase === 'count' && `Cuenta previa: ${rec.count}…`}
           {rec?.phase === 'rec' && `Grabando: toca ${drum ? 'los pads' : 'el piano'} (se redondea a corcheas)`}
-          {!rec && !take && 'Se cuentan 4 tiempos y luego se graba lo que toques.'}
+          {!rec && !take && `Se cuentan ${bpb} tiempos y luego se graba lo que toques.`}
         </span>
       </div>
       {take && !rec && (

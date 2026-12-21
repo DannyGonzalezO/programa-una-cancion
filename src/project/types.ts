@@ -30,6 +30,7 @@ export interface Cell {
 export interface Project {
   cells: Cell[]
   bpm: number
+  beatsPerBar?: number // pulsos por compás (4 = 4/4); sin valor, 4
 }
 
 export const GROUPS: Group[] = ['melodia', 'armonia', 'ritmo']

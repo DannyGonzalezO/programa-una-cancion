@@ -20,6 +20,7 @@ import type { TaskCtx } from './course/kit'
 import { LessonPopup, PreguntaDialog, RobotCorner } from './ui/Lesson'
 import { SettingsDialog } from './ui/SettingsDialog'
 import { NotesGuide } from './ui/NotesGuide'
+import { CompasContext, COMPASES } from './ui/compas'
 import { GuionEditor } from './ui/GuionEditor'
 import { withEdits } from './course/guion-edits'
 import { DrumPads } from './ui/DrumPads'
@@ -123,7 +124,7 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
       .filter((c) => (m === 'all' ? !c.muted : c.id === m) && (res[c.id]?.totalBeats ?? 0) > 0)
       .map((c) => ({
         id: c.id, instrument: instrumentOf(c.group), sound: c.sound, kit: c.kit, events: res[c.id]!.events, totalBeats: res[c.id]!.totalBeats,
-        startBar: m === 'all' ? c.startBar : 1, repeat: m === 'all' ? c.repeat : 1,
+        startBar: m === 'all' ? c.startBar : 1, repeat: m === 'all' ? c.repeat : 1, bpb: p.beatsPerBar ?? 4,
       }))
 
   const runCell = async (c: Cell) => {
@@ -208,7 +209,7 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
     await startRecording(projectRef.current.bpm, others, {
       onCountIn: (n) => setRecCell({ id: c.id, state: { phase: 'count', count: n } }),
       onStart: () => setRecCell({ id: c.id, state: { phase: 'rec' } }),
-    })
+    }, projectRef.current.beatsPerBar ?? 4)
   }
   const stopRec = (c: Cell) => {
     const notes = stopRecording()
@@ -284,6 +285,7 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
   const labOwner = groupCells.find((c) => c.view === 'lab')?.id ?? null
 
   return (
+    <CompasContext.Provider value={project.beatsPerBar ?? 4}>
     <div className="win app">
       <div className="ttl">{lesson ? lesson.activity : 'Programa una canción — prototipo'}</div>
       <div className="toolbar">
@@ -292,6 +294,7 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
         <button className="btn" onClick={finish}>Detener</button>
         {features.loop && <button className={`btn ${loop ? 'on' : ''}`} aria-pressed={loop} onClick={toggleLoop}>Loop</button>}
         {features.tempo && <label>Tempo <TempoInput bpm={project.bpm} onChange={(bpm) => setProject((p) => ({ ...p, bpm }))} /> bpm</label>}
+        {features.compas && <label>Compás <select className="sk" aria-label="Compás" value={project.beatsPerBar ?? 4} onChange={(e) => setProject((p) => ({ ...p, beatsPerBar: Number(e.target.value) }))}>{COMPASES.map((n) => <option key={n} value={n}>{n}/4</option>)}</select></label>}
         {features.views && <span className="seg" role="group" aria-label="Vista">
           <button className={`btn ${view === 'celdas' ? 'on' : ''}`} aria-pressed={view === 'celdas'} onClick={() => setView('celdas')}>Celdas</button>
           <button className={`btn ${view === 'arreglo' ? 'on' : ''}`} aria-pressed={view === 'arreglo'} onClick={() => setView('arreglo')}>Arreglo</button>
@@ -367,6 +370,7 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
       onBack={() => setPreguntando(false)} />}
     {showSettings && <SettingsDialog settings={settings} onChange={updateSettings} onClose={() => setShowSettings(false)} />}
     </div>
+    </CompasContext.Provider>
   )
 }
 

@@ -1,3 +1,5 @@
+import { useContext } from 'react'
+import { CompasContext } from './compas'
 import { DRUM_ROWS, DRUM_SOUNDS, MARK_FILL } from '../project/types'
 import type { NoteEvent } from '../engine/types'
 
@@ -17,8 +19,9 @@ interface Props {
 }
 
 export function PianoRoll({ events, totalBeats, beat, active, showVars, octUp, octDown, drum, color, colorOf }: Props) {
-  const beats = Math.max(4, Math.ceil(totalBeats / 4) * 4)
-  const bars = beats / 4
+  const bpb = useContext(CompasContext)
+  const beats = Math.max(bpb, Math.ceil(totalBeats / bpb) * bpb)
+  const bars = beats / bpb
   let rows: number[]
   if (drum) rows = DRUM_ROWS
   else {
@@ -44,7 +47,7 @@ export function PianoRoll({ events, totalBeats, beat, active, showVars, octUp, o
         <div className="roll-keycol" />
         <div className="roll-ruler-cells">
           {Array.from({ length: beats }, (_, i) => (
-            <div key={i} className={i % 4 === 0 ? 'bar' : ''}>{`${Math.floor(i / 4) + 1}.${(i % 4) + 1}`}</div>
+            <div key={i} className={i % bpb === 0 ? 'bar' : ''}>{`${Math.floor(i / bpb) + 1}.${(i % bpb) + 1}`}</div>
           ))}
         </div>
       </div>

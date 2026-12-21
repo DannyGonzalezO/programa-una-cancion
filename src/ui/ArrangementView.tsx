@@ -1,3 +1,5 @@
+import { useContext } from 'react'
+import { CompasContext } from './compas'
 import { cellLength } from '../engine/timeline'
 import { GROUP_COLOR, GROUP_LABEL, type Cell } from '../project/types'
 import type { CellResult } from './CellView'
@@ -18,7 +20,8 @@ interface Props {
 
 export function ArrangementView({ cells, results, beat, playingId, onChange, onPlay }: Props) {
   // largo de cada celda en compases (según su código ya ejecutado; mínimo 1)
-  const lenBars = (c: Cell) => cellLength({ totalBeats: results[c.id]?.totalBeats ?? 0 } as Parameters<typeof cellLength>[0]) / 4
+  const bpb = useContext(CompasContext)
+  const lenBars = (c: Cell) => cellLength({ totalBeats: results[c.id]?.totalBeats ?? 0, bpb }) / bpb
   const endBar = (c: Cell) => c.startBar + c.repeat * lenBars(c) - 1
   const bars = Math.max(MIN_BARS, ...cells.map(endBar))
   const pct = (b: number) => `${(b / bars) * 100}%`
@@ -51,7 +54,7 @@ export function ArrangementView({ cells, results, beat, playingId, onChange, onP
                   {r === 0 ? `${c.title} ×${c.repeat}` : ''}
                 </div>
               ))}
-              {beat !== null && <div className="arr-playhead" style={{ left: pct(beat / 4) }} />}
+              {beat !== null && <div className="arr-playhead" style={{ left: pct(beat / bpb) }} />}
             </div>
           </div>
         )
