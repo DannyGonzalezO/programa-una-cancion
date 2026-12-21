@@ -120,10 +120,10 @@ export const LESSONS: Record<number, Lesson> = {
       },
       {
         title: 'Una melodía famosa',
-        text: 'Esta melodía la hizo un viejo amigo, me gustaría que vieras que pasa si modificas sus variables un poco. Empieza cambiando los valores de "normal" y "larga", y dale a reproducir. Luego, puedes hacer lo que quieras, ponle notas nuevas, cambia las que ya tiene, explora lo que se puede hacer por ahora.',
+        text: 'Esta melodía la hizo un viejo amigo, me gustaría que vieras que pasa si modificas sus variables un poco. Empieza cambiando los valores de "corta", "normal" y "larga", y dale a reproducir. Luego, puedes hacer lo que quieras, ponle notas nuevas, cambia las que ya tiene, explora lo que se puede hacer por ahora.',
         focus: 'codigo',
         code: EJ_ESTRELLITA,
-        task: { goal: 'Cambia el valor de "normal" o "larga" y reproduce', check: (c) => { const k = valor(c, 'normal'), l = valor(c, 'larga'); return k !== undefined && l !== undefined && (k !== '1' || l !== '2') } },
+        task: { goal: 'Cambia el valor de "corta", "normal" o "larga" y reproduce', check: (c) => { const k = valor(c, 'corta'), n = valor(c, 'normal'), l = valor(c, 'larga'); return k !== undefined && n !== undefined && l !== undefined && (k !== '0.5' || n !== '1' || l !== '2') } },
       },
       {
         title: 'Actividad final: ¡tu melodía!',
