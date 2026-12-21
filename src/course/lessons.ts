@@ -11,10 +11,9 @@ const EJ_SECUENCIA = '# Una melodía simple\nplay(65, 1)\nplay(64, 1)\nplay(62, 
 const EJ_VARIABLES = '# Ahora con variables\nfa4 = 65\nmi4 = 64\nre4 = 62\ndo4 = 60\n\n\nplay(fa4, 1)\nplay(mi4, 1)\nplay(re4, 1)\nplay(do4, 1)\nplay(do4, 1)\n'
 const EJ_DURACION = '# Cambia las duraciones usando variables\ndo = 60\nmi = 64\nsol = 67\n\nplay(do, 1)\nplay(mi, 1)\nplay(sol, 2)\n'
 const EJ_ESTRELLITA =
-  '# Melodía\nfas = 78\nmi = 76\nre = 74\nsi = 71\n\nnormal = 1\nlarga = 2\n\n# Línea 1\n' +
-  'play(fas, normal)\nplay(mi, normal)\nplay(fas, normal)\nplay(re, normal)\nplay(fas, larga)\nplay(re, normal)\nplay(mi, larga)\nplay(fas, normal)\n\n' +
-  '# Línea 2\nplay(fas, normal)\nplay(mi, normal)\nplay(fas, normal)\nplay(re, normal)\nplay(si, normal)\nplay(fas, larga)\nplay(mi, normal)\nplay(re, normal)\n\n' +
-  '# Línea 3\nplay(fas, normal)\nplay(mi, normal)\nplay(re, normal)\n'
+  'corta = 0.5\nnormal = 1\nlarga = 2\n\nplay(73, corta)\nplay(69, corta)\nplay(71, corta)\nplay(73, normal)\nrest(normal)\n\n' +
+  'play(73, normal)\nplay(71, normal)\nplay(69, normal)\nplay(66, normal)\n\n' +
+  'play(69, normal)\nplay(71, normal)\nplay(69, normal)\nplay(66, normal)\nplay(64, larga)\n'
 
 // TEXTOS PROVISORIOS: sirven para probar la dinámica; se van a refinar.
 export const LESSONS: Record<number, Lesson> = {
@@ -24,7 +23,7 @@ export const LESSONS: Record<number, Lesson> = {
     activity: 'Clase 1: Mis primeras notas',
     base: MINIMO,
     project: () => ({
-      bpm: 100,
+      bpm: 127,
       cells: [newCell('melodia', 1, { title: 'Mis primeras notas', code: 'play(60, 1)\n' })],
     }),
     steps: [

@@ -291,7 +291,7 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
         <button className={`btn ${mode === 'all' ? 'on' : ''}`} onClick={() => void start('all')}>{mode === 'all' ? 'Detener todo' : 'Reproducir todo'}</button>
         <button className="btn" onClick={finish}>Detener</button>
         {features.loop && <button className={`btn ${loop ? 'on' : ''}`} aria-pressed={loop} onClick={toggleLoop}>Loop</button>}
-        {features.tempo && <label>Tempo <input className="sk num" type="number" min={40} max={240} value={project.bpm} onChange={(e) => setProject((p) => ({ ...p, bpm: Math.max(40, Math.min(240, Number(e.target.value) || 100)) }))} /> bpm</label>}
+        {features.tempo && <label>Tempo <TempoInput bpm={project.bpm} onChange={(bpm) => setProject((p) => ({ ...p, bpm }))} /> bpm</label>}
         {features.views && <span className="seg" role="group" aria-label="Vista">
           <button className={`btn ${view === 'celdas' ? 'on' : ''}`} aria-pressed={view === 'celdas'} onClick={() => setView('celdas')}>Celdas</button>
           <button className={`btn ${view === 'arreglo' ? 'on' : ''}`} aria-pressed={view === 'arreglo'} onClick={() => setView('arreglo')}>Arreglo</button>
@@ -387,4 +387,16 @@ export default function App() {
     <StartMenu onClase={(n) => setPantalla({ kind: 'clase', n })} onLibre={() => setPantalla({ kind: 'libre' })} onSettings={() => setAjustes(true)} onEditor={settings.guionEditor ? () => setPantalla({ kind: 'editor' }) : undefined} />
     {ajustes && <SettingsDialog settings={settings} onChange={updateSettings} onClose={() => setAjustes(false)} />}
   </>
+}
+
+/** Campo de tempo que se puede escribir con el teclado: acepta cualquier texto mientras se escribe y ajusta a 40–240 al salir. */
+function TempoInput({ bpm, onChange }: { bpm: number; onChange: (n: number) => void }) {
+  const [txt, setTxt] = useState<string | null>(null)
+  const commit = (t: string) => { const n = Number(t); if (t !== '' && Number.isFinite(n) && n >= 40 && n <= 240) onChange(Math.round(n)) }
+  return (
+    <input className="sk num" type="number" min={40} max={240} aria-label="Tempo en bpm" value={txt ?? bpm}
+      onChange={(e) => { setTxt(e.target.value); commit(e.target.value) }}
+      onBlur={() => { const n = Number(txt); if (txt !== null) onChange(txt === '' || !Number.isFinite(n) ? bpm : Math.max(40, Math.min(240, Math.round(n)))); setTxt(null) }}
+      onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }} />
+  )
 }
