@@ -41,6 +41,7 @@ export interface LessonStep {
   title: string
   text: string // lo que dice el robot; los saltos de línea se respetan
   unlock?: Partial<Features> // lo que aparece al llegar a este paso
+  robotGif?: string // GIF fijo del robot en este paso (sin valor, el robot va cambiando solo)
   imagen?: string // GIF de public/robot que acompaña al robot en este paso (por ejemplo, a Bingo)
   focus?: Focus // parte de la interfaz que se destaca mientras el robot explica
   code?: string | ((snap: (paso: number) => string | undefined) => string) // código que se pone en la primera celda al llegar por primera vez; con función, parte del código que el estudiante dejó en otro paso

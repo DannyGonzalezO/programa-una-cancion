@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { LESSONS } from '../course/lessons'
 import { countChanges, exportEdits, identity, isChanged, loadEdits, prune, saveEdits, sig, type Entry, type GuionEdits } from '../course/guion-edits'
 import { Robot } from './Robot'
+import { ACOMPANANTES, NOMBRES_GIF, ROBOT_GIFS } from '../course/robot'
 
 /** Editor del guion del robot: navega por las clases, edita, agrega, borra y reordena pasos, y exporta los cambios con sugerencias. */
 export function GuionEditor({ onBack }: { onBack: () => void }) {
@@ -30,6 +31,8 @@ export function GuionEditor({ onBack }: { onBack: () => void }) {
   }
   const patch = (p: Partial<Entry>) => {
     const e: Entry = { ...entry, ...p }
+    if (e.imagen === (orig?.imagen ?? '')) delete e.imagen
+    if (e.robotGif === (orig?.robotGif ?? '')) delete e.robotGif
     if (orig) {
       if (e.title === orig.title) delete e.title
       if (e.text === orig.text) delete e.text
@@ -42,6 +45,8 @@ export function GuionEditor({ onBack }: { onBack: () => void }) {
   const text = entry.text ?? orig?.text ?? ''
   const goal = entry.goal ?? goalOrig
   const code = entry.code ?? codeOrig
+  const robotGif = entry.robotGif ?? orig?.robotGif ?? ''
+  const imagen = entry.imagen ?? orig?.imagen ?? ''
   const eliminados = lesson.steps.map((s, o) => ({ s, o })).filter(({ o }) => !list.some((e) => e.o === o))
 
   const nuevo = () => { const nl = [...list]; nl.splice(idx + 1, 0, { title: 'Paso nuevo', text: 'Escribe aquí lo que dice el robot.' }); setList(nl); setI(idx + 1) }
@@ -114,6 +119,20 @@ export function GuionEditor({ onBack }: { onBack: () => void }) {
           {entry.o === undefined || codeOrig !== undefined || orig?.code === undefined
             ? <label>Código que se pone en la celda (déjalo vacío si el paso no cambia el código)<textarea className="sk code" rows={6} value={code ?? ''} onChange={(e) => patch({ code: e.target.value === '' && codeOrig === undefined ? undefined : e.target.value })} /></label>
             : <p className="muted">El código de este paso parte de lo que escribió el estudiante antes; si quieres cambiarlo, anótalo en las sugerencias.</p>}
+          <div className="guion-gifs">
+            <label>Robot en este paso
+              <select className="sk" aria-label="GIF del robot" value={robotGif} onChange={(ev) => patch({ robotGif: ev.target.value })}>
+                <option value="">Automático (va cambiando solo)</option>
+                {ROBOT_GIFS.map((g) => <option key={g.archivo} value={g.archivo}>{NOMBRES_GIF[g.archivo] ?? g.archivo}</option>)}
+              </select>
+            </label>
+            <label>Imagen que lo acompaña
+              <select className="sk" aria-label="Imagen acompañante" value={imagen} onChange={(ev) => patch({ imagen: ev.target.value })}>
+                <option value="">Ninguna</option>
+                {ACOMPANANTES.map((a) => <option key={a.archivo} value={a.archivo}>{a.nombre}</option>)}
+              </select>
+            </label>
+          </div>
           <div className="guion-actions">
             <button className="btn" disabled={idx === 0} onClick={() => setI(idx - 1)}>◀ Anterior</button>
             <button className="btn" disabled={idx === list.length - 1} onClick={() => setI(idx + 1)}>Siguiente ▶</button>
@@ -126,7 +145,7 @@ export function GuionEditor({ onBack }: { onBack: () => void }) {
           <p className="muted">Ojo: cada paso original desbloquea cosas de la plataforma (instrumento, piano roll, etc.). Si borras o mueves pasos, yo reviso que todo siga funcionando al incorporarlos.</p>
           <h3>Así se ve</h3>
           <div className="guion-preview">
-            <Robot size={90} />
+            <Robot size={90} gif={robotGif || undefined} />{imagen && <img className="lesson-img" height={90} src={`${import.meta.env.BASE_URL}robot/${imagen}`} alt="" />}
             <div><b>{title}</b>{text.split('\n').map((l, k) => <p key={k}>{l}</p>)}{goal !== undefined && <p className="lesson-task">🎯 {goal}</p>}</div>
           </div>
           {eliminados.length > 0 && <details><summary>Pasos eliminados ({eliminados.length})</summary>

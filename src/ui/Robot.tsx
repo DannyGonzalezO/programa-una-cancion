@@ -35,11 +35,11 @@ function pick(prev: number) {
   return 0
 }
 
-export function Robot({ size = 96 }: { size?: number }) {
+export function Robot({ size = 96, gif }: { size?: number; gif?: string }) {
   const i = useAnim()
   const g = useGif()
-  if (ROBOT_GIFS.length > 0) {
-    const src = ROBOT_GIFS[g]?.archivo ?? ROBOT_GIFS[0].archivo
+  if (gif || ROBOT_GIFS.length > 0) {
+    const src = gif || (ROBOT_GIFS[g]?.archivo ?? ROBOT_GIFS[0].archivo)
     return <img className="bot-img" src={`${import.meta.env.BASE_URL}robot/${src}`} height={Math.round(size * 1.5)} alt="" />
   }
   return (

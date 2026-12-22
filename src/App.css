@@ -203,7 +203,7 @@
 .editor-col .editor{flex:0 0 auto;align-self:stretch}
 .lesson-hint{font-size:13px;opacity:.85;margin:4px 0 0}
 .lesson-bot{flex-wrap:wrap;gap:8px;align-items:flex-end}
-.lesson-img{border:2px solid var(--edge);background:#000;max-width:140px;object-fit:contain}
+.lesson-img{max-width:160px;object-fit:contain}
 .lesson-bot:has(.lesson-img){width:auto;max-width:300px}
 
 /* editor del guion (clave RubberSoul) */
@@ -227,3 +227,6 @@
 
 .notes-guide{border-collapse:collapse;width:100%}
 .notes-guide th,.notes-guide td{border:1px solid var(--edge);padding:2px 8px;text-align:center}
+
+.guion-gifs{display:flex;gap:16px;flex-wrap:wrap}
+.guion-gifs label{flex:1 1 240px}

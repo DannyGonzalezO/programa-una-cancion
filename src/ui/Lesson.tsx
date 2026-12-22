@@ -4,6 +4,7 @@ import type { Focus, Lesson } from '../course/lessons'
 import type { LessonStep, TaskCtx } from '../course/kit'
 import { blip } from '../engine/voice'
 import { Robot } from './Robot'
+import { ACOMPANANTES } from '../course/robot'
 
 const CHAR_MS = 20 // velocidad con que aparece el texto
 
@@ -123,7 +124,7 @@ export function LessonPopup({ lesson, step, onStep, onClose, voice, ctx, dudas, 
       <section className="win dialog lesson-pop" role="dialog" aria-label={`Instrucciones: ${lesson.name}`}>
         <div className="ttl cell-ttl"><span className="grow">{lesson.name}</span><button className="cb" aria-label="Cerrar instrucciones" onClick={onClose}>×</button></div>
         <div className="lesson-body">
-          <div className="lesson-bot"><Robot size={focus ? 70 : 110} />{s.imagen && <img className="lesson-img" src={`${import.meta.env.BASE_URL}robot/${s.imagen}`} height={focus ? 90 : 130} alt="Bingo, el gato baterista" />}</div>
+          <div className="lesson-bot"><Robot size={focus ? 70 : 110} gif={s.robotGif} />{s.imagen && <img className="lesson-img" src={`${import.meta.env.BASE_URL}robot/${s.imagen}`} height={focus ? 90 : 130} alt={ACOMPANANTES.find((a) => a.archivo === s.imagen)?.nombre ?? ''} />}</div>
           <div className="lesson-text">
             <h2>{s.title}</h2>
             <p onClick={tw.skip} title={tw.done ? undefined : 'Clic para ver todo el texto'}>{tw.shown}<span style={{ visibility: 'hidden' }}>{tw.rest}</span></p>

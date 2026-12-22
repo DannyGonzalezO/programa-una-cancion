@@ -1,7 +1,7 @@
 import type { Lesson, LessonStep } from './kit'
 
 /** Un paso de la lista editada de una clase. `o` = posición del paso original (sin `o`, es un paso nuevo). */
-export interface Entry { o?: number; title?: string; text?: string; goal?: string; code?: string }
+export interface Entry { o?: number; title?: string; text?: string; goal?: string; code?: string; imagen?: string; robotGif?: string } // imagen/robotGif: '' = ninguna / automático
 /** Cambios al guion hechos desde el editor: la lista completa de pasos de cada clase tocada + sugerencias generales. */
 export interface GuionEdits { clases: Record<string, Entry[]>; sugerencias: string; sigs?: Record<string, string> }
 
@@ -35,7 +35,7 @@ export function prune(lessons: Record<number, Lesson>, e: GuionEdits): { edits: 
 }
 
 export const identity = (l: Lesson): Entry[] => l.steps.map((_, o) => ({ o }))
-const patched = (e: Entry) => e.title !== undefined || e.text !== undefined || e.goal !== undefined || e.code !== undefined
+const patched = (e: Entry) => e.title !== undefined || e.text !== undefined || e.goal !== undefined || e.code !== undefined || e.imagen !== undefined || e.robotGif !== undefined
 /** ¿La lista es distinta de la original (orden, pasos nuevos o borrados, textos)? */
 export function isChanged(l: Lesson, list: Entry[]) {
   return list.length !== l.steps.length || list.some((e, i) => e.o !== i || patched(e))
@@ -47,9 +47,10 @@ export function withEdits(lesson: Lesson, edits: GuionEdits = loadEdits()): Less
   if (!list || edits.sigs?.[String(lesson.n)] !== sig(lesson)) return lesson
   const steps: LessonStep[] = list.map((e) => {
     const s = e.o !== undefined ? lesson.steps[e.o] : undefined
-    if (!s) return { title: e.title ?? 'Paso nuevo', text: e.text ?? '', ...(e.code !== undefined ? { code: e.code } : {}) }
+    const gifs = { ...(e.imagen ? { imagen: e.imagen } : {}), ...(e.robotGif ? { robotGif: e.robotGif } : {}) }
+    if (!s) return { title: e.title ?? 'Paso nuevo', text: e.text ?? '', ...(e.code !== undefined ? { code: e.code } : {}), ...gifs }
     const task = s.task && e.goal !== undefined && typeof s.task.goal === 'string' ? { ...s.task, goal: e.goal } : s.task
-    return { ...s, title: e.title ?? s.title, text: e.text ?? s.text, task, ...(e.code !== undefined ? { code: e.code } : {}) }
+    return { ...s, title: e.title ?? s.title, text: e.text ?? s.text, task, ...(e.code !== undefined ? { code: e.code } : {}), ...(e.imagen !== undefined ? { imagen: e.imagen || undefined } : {}), ...(e.robotGif !== undefined ? { robotGif: e.robotGif || undefined } : {}) }
   })
   return { ...lesson, steps }
 }
@@ -68,7 +69,7 @@ export function exportEdits(lessons: Record<number, Lesson>, edits: GuionEdits) 
       pasos_editados: list.flatMap((e, i) => {
         if (!patched(e)) return []
         const s = e.o !== undefined ? l.steps[e.o] : undefined
-        return [{ posicion_final: i + 1, nuevo: e.o === undefined, original: s ? { titulo: s.title, texto: s.text, meta: typeof s.task?.goal === 'string' ? s.task.goal : undefined, codigo: typeof s.code === 'string' ? s.code : undefined } : undefined, cambios: { titulo: e.title, texto: e.text, meta: e.goal, codigo: e.code } }]
+        return [{ posicion_final: i + 1, nuevo: e.o === undefined, original: s ? { titulo: s.title, texto: s.text, meta: typeof s.task?.goal === 'string' ? s.task.goal : undefined, codigo: typeof s.code === 'string' ? s.code : undefined, imagen: s.imagen, robot_gif: s.robotGif } : undefined, cambios: { titulo: e.title, texto: e.text, meta: e.goal, codigo: e.code, imagen: e.imagen === '' ? '(ninguna)' : e.imagen, robot_gif: e.robotGif === '' ? '(automático)' : e.robotGif } }]
       }),
     })
   }
