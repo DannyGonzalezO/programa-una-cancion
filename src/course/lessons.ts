@@ -30,12 +30,12 @@ export const LESSONS: Record<number, Lesson> = {
       {
         title: '¡Ayuda!',
         robotGif: 'cabeza.gif',
-        text: '¡Ayuda! Mi nombre es Bot Lennon. Yo era un gran músico en tu mundo, pero me encerraron en este cuerpo metálico y ahora solo veo letras y números. Solamente quiero hacer música, ¡Ayudenme si pueden!',
+        text: '¡Ayuda! Mi nombre es Bot Lennon. Yo era un gran músico en tu mundo, pero me encerraron en este cuerpo metálico y ahora solo veo letras y números. Lo único que quiero es hacer música, ¡Ayúdenme si pueden!',
       },
       {
         title: 'Una ayudita de mis amigos',
         robotGif: 'mirando.gif',
-        text: 'Aún sin lentes, puedo ver un poco de tu mundo... ¡Oh! Veo a unos amigos míos que te pueden ayudar: Danny, Fabián, Javiera, Martina, Ramiro. Si tienes problemas, o te faltan ideas, seguro mis amigos te podrán ayudar, ¡no dudes en preguntarles!',
+        text: 'Aún sin lentes, puedo ver un poco de tu mundo... ¡Oh! Veo a unos amigos míos que te pueden ayudar: Danny, Fabián, Javiera, Martina, Ramiro. Si tienes problemas, o te faltan ideas, seguro mis amigos podrán darte una mano, ¡no dudes en preguntarles!',
       },
       {
         title: 'La celda de código',
@@ -52,7 +52,7 @@ export const LESSONS: Record<number, Lesson> = {
         focus: 'piano-roll',
       },
       {
-        title: 'Todos tienen algo que ocultar, excepto por...',
+        title: '¡Piano!',
         robotGif: 'mirando.gif',
         text: 'Ya me caes bien. Te mostraré algo que tenía oculto... ¡Un piano! Lamentablemente yo no puedo tocarlo, pero tú seguro que si. Prueba tocarlo con el mouse o con el teclado del computador. Cada tecla tiene un número asociado a su nota, y con las flechas ↑ ↓ cambias de octava.',
         unlock: { instrument: true },
