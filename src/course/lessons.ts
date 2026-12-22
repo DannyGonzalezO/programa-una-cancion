@@ -29,38 +29,45 @@ export const LESSONS: Record<number, Lesson> = {
     steps: [
       {
         title: '¡Ayuda!',
+        robotGif: 'cabeza.gif',
         text: '¡Ayuda! Mi nombre es Bot Lennon. Yo era un gran músico en tu mundo, pero me encerraron en este cuerpo metálico y ahora solo veo letras y números. Solamente quiero hacer música, ¡Ayudenme si pueden!',
       },
       {
         title: 'Una ayudita de mis amigos',
+        robotGif: 'mirando.gif',
         text: 'Aún sin lentes, puedo ver un poco de tu mundo... ¡Oh! Veo a unos amigos míos que te pueden ayudar: Danny, Fabián, Javiera, Martina, Ramiro. Si tienes problemas, o te faltan ideas, seguro mis amigos te podrán ayudar, ¡no dudes en preguntarles!',
       },
       {
         title: 'La celda de código',
+        robotGif: 'caminando.gif',
         text: 'Acá es donde veo todas esas letras y números, si no me equivoco, son parte de un lenguaje llamado Python. Tu deberías poder escribir cosas ahí.\nPor ahora, alguien dejó esta linea, me pregunto para qué será.',
         unlock: { editor: true },
         focus: 'codigo',
       },
       {
         title: 'Imagina la música',
+        robotGif: 'caminando.gif',
         text: 'Imaginemos que podemos ver la música. Acá cada bloque es una nota. Mientras más arriba, es un sonido más agudo; mientras más a la derecha, más tarde suena. ¡Hay también un pianito como referencia para las notas! Llamemos esto: "piano roll"',
         unlock: { roll: true },
         focus: 'piano-roll',
       },
       {
         title: 'Todos tienen algo que ocultar, excepto por...',
+        robotGif: 'mirando.gif',
         text: 'Ya me caes bien. Te mostraré algo que tenía oculto... ¡Un piano! Lamentablemente yo no puedo tocarlo, pero tú seguro que si. Prueba tocarlo con el mouse o con el teclado del computador. Cada tecla tiene un número asociado a su nota, y con las flechas ↑ ↓ cambias de octava.',
         unlock: { instrument: true },
         focus: 'instrumento',
       },
       {
         title: 'Reproducir la celda',
+        robotGif: 'cabeza.gif',
         text: 'Ya quiero escuchar algo. Aprieta "Reproducir celda" y escuchemos cómo suena esa línea de código.',
         unlock: { cellPlay: true },
         focus: 'celda-barra',
       },
       {
         title: 'Actividad 1: los tonos',
+        robotGif: 'boombox.gif',
         text: '¡Música! Al parecer, la línea play(60, 1) toca una nota. El primer número que aparece, el 60, debe ser el tono: qué tan grave o agudo es el sonido.\nCámbialo por otros números entre 48 y 84 y vuelve a reproducir para que notemos la diferencia.',
         focus: 'codigo',
         code: 'play(60, 1)\n',
@@ -68,12 +75,14 @@ export const LESSONS: Record<number, Lesson> = {
       },
       {
         title: 'Los tonos pueden ser números',
+        robotGif: 'mirando.gif',
         text: 'Interesante... Si los tonos son números, ¡entonces se pueden sumar y restar! Cada número sube una tecla del piano: el 60 es un do, el 61 es la tecla de al lado, el 62 es un re...\nEn vez de escribir 64, puedes escribir 60 + 4, y suena igual. Fíjate en este ejemplo y reprodúcelo.',
         focus: 'codigo',
         code: '# Los tonos también se pueden sumar y restar\nplay(60, 1)\nplay(60 + 2, 1)\nplay(60 + 4, 1)\nplay(65 - 1, 1)\n',
       },
       {
         title: 'Actividad 2: la duración',
+        robotGif: 'mirando.gif',
         text: 'Ya veo... El segundo número, el 1, es la duración: cuántos tiempos suena la nota.\nCámbialo por 2, por 0.5, o por lo que quieras. Observa cómo cambia el piano roll y dale a reproducir.',
         focus: 'codigo',
         code: 'play(60, 1)\n',
@@ -81,6 +90,7 @@ export const LESSONS: Record<number, Lesson> = {
       },
       {
         title: 'Una melodía',
+        robotGif: 'caminando.gif',
         text: 'Si escribes varias líneas play, sonarán una después de la otra, de arriba hacia abajo en orden, una por una. O sea, con eso puedes armar una melodía.\nDéjame probar un ejemplo para mostrarte...',
         focus: 'codigo',
         code: EJ_SECUENCIA,
@@ -93,6 +103,7 @@ export const LESSONS: Record<number, Lesson> = {
       },
       {
         title: 'Las variables',
+        robotGif: 'caminando.gif',
         unlock: { guiaNotas: true },
         text: 'Escribir tantos números para tocar sonidos puede ser difícil de comunicar o recordar. Puede ser conveniente nombrar esos sonidos.\nEn música, a esos nombres les llamamos notas: do, re, mi... O también C, D, E... depende de la nomenclatura que les sea más familiar.\nDe todas formas, con las variables pueden nombrar cualquier cosa como quieran.\nEn este ejemplo, "mi" es definido como el número 64, así, cuando escribo play(mi, 1) va a ser lo mismo que play(64, 1).',
         focus: 'codigo',
@@ -100,12 +111,14 @@ export const LESSONS: Record<number, Lesson> = {
       },
       {
         title: 'Variables en secuencia',
+        robotGif: 'mirando.gif',
         text: 'Y puedo escribir tantas variables como quiera, vean como queda mi melodía al usar variables.\nEn este ejemplo, el número que sigue al nombre de cada nota (el 4) corresponde a la octava de la nota. Puede ser mucha información, si tienes duda, ¡levanta la mano!',
         focus: 'codigo',
         code: EJ_VARIABLES,
       },
       {
         title: 'Actividad 4: tus variables',
+        robotGif: 'boombox.gif',
         text: 'Crea al menos 3 variables con nombre de nota (por ejemplo sol = 67 y la = 69) y úsalas en una secuencia de play.\nPuedes usar el instrumento virtual para encontrar los números.\nSi no sabes encontrar los nombres de las notas, puedes usar la guía presionando la Lupita que aparece abajo.\nPuedes usar la notación europea/clásica (nombres de las notas) o la anglosajona (letras).\nSi no recuerdas como escribir variables, puedes volver a los pasos anteriores, o levantar la mano.',
         focus: 'codigo',
         code: '# Crea tus variables aquí\n\n\n# Y úsalas aquí\n',
@@ -120,6 +133,7 @@ export const LESSONS: Record<number, Lesson> = {
       },
       {
         title: 'Una melodía famosa',
+        robotGif: 'cabeza.gif',
         text: 'Esta melodía la hizo un viejo amigo, me gustaría que vieras que pasa si modificas sus variables un poco. Empieza cambiando los valores de "corta", "normal" y "larga", y dale a reproducir. Luego, puedes hacer lo que quieras, ponle notas nuevas, cambia las que ya tiene, explora lo que se puede hacer por ahora.',
         focus: 'codigo',
         code: EJ_ESTRELLITA,
@@ -127,6 +141,7 @@ export const LESSONS: Record<number, Lesson> = {
       },
       {
         title: 'Actividad final: ¡tu melodía!',
+        robotGif: 'boombox.gif',
         text: 'Es tu turno de sorprenderme con una melodía. Puedes buscar en internet una canción que te guste con sus notas, inventar una nueva, o improvisar con el instrumento virtual.\n\nPara ayudarte, se activó el botón "Loop" para que la melodía se repita cada vez que termina, y en la sección "Sonido" puedes elegir entre distintos tipos de sonidos para el teclado.',
         unlock: { loop: true, sound: true },
         focus: 'codigo',

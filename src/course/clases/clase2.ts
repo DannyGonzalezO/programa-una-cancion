@@ -40,26 +40,31 @@ export const CLASE2: Lesson = {
   steps: [
     {
       title: 'Otra ayudita de mis amigos',
+      robotGif: 'cabeza.gif',
       text: '¿Qué pensarías si fueras a ver a una banda y el batero no llevara bien el ritmo?\nSeguramente nada bueno, por eso, necesito tu ayuda...',
     },
     {
       title: '¡Bingo!',
+      robotGif: 'mirando.gif',
       text: 'Él es Bingo Spurr, un gato baterista. Toca desde que era un gatito, pero tiene un problema: tiene que acompañar una canción en un show virtual, y no sabe como hacer música solamente con código. ¡Necesita nuestra ayuda!',
       imagen: 'bingo.gif',
     },
     {
       title: 'Canción sin ritmo',
+      robotGif: 'boombox.gif',
       text: 'Esta es la canción que Bingo tiene que acompañar. Es una melodía de 4 compases, que equivalen a 16 tiempos. Apriétale a "Reproducir todo" y escúchala: le falta la batería.',
       focus: 'reproducir',
     },
     {
       title: 'La batería de Bingo',
+      robotGif: 'boombox.gif',
       text: 'Esta es su batería, pero en versión virtual. Cada tambor tiene un número: el bombo es el 0, la caja es el 2 y el hi-hat es el 4.\nPrueba sus sonidos con el mouse o con el teclado del computador.',
       focus: 'instrumento',
       unlock: { instrument: true },
     },
     {
       title: 'Ejemplo de beat',
+      robotGif: 'mirando.gif',
       text: 'Acá llamaremos "beat" a un patrón de sonidos rítmicos que se repite. Este tiene 8 sonidos de 0.5 tiempos: en total son 4 tiempos, o sea, un compás (¡mientras estemos en 4/4!).\nPrimero van tres variables con el nombre de cada tambor utilizado, y después los sonidos, de arriba hacia abajo. Escúchalo con "Reproducir todo".',
       focus: 'codigo',
       unlock: { roll: true },
@@ -67,6 +72,7 @@ export const CLASE2: Lesson = {
     },
     {
       title: 'Actividad 1: ¡Beat!',
+      robotGif: 'boombox.gif',
       text: 'Llegó el momento, hay que acompañar la melodía de fondo. Dale a "Reproducir todo" y a "Loop", mientras suene la melodía, prueba sonidos y ritmos con la batería virtual, cuando vayas quedando conforme con el sonido, empieza a escribir código con líneas play.\nTu beat debe durar exactamente 4 tiempos, con al menos 4 golpes y 2 tambores distintos. Recuerda que para agregar pausas, puedes usar rest(1), donde el 1 lo puedes cambiar por el tiempo que estimes conveniente.',
       focus: 'codigo',
       code: VACIO,
@@ -75,11 +81,13 @@ export const CLASE2: Lesson = {
     },
     {
       title: '¿Eso es todo?',
+      robotGif: 'cabeza.gif',
       text: 'El ritmo que te pedí solo dura 4 tiempos, ¡pero la melodía dura 16! Sería bueno repetir lo que ya escribiste 4 veces... ¿Cómo se hace eso?',
       focus: 'reproducir',
     },
     {
       title: 'Actividad 2: Una después de la otra',
+      robotGif: 'caminando.gif',
       text: 'Entonces, si lo que hiciste dura 4 tiempos, y queremos que dure 16, hay que copiar y pegar tu código para que se repita 4 veces, una debajo de otra. ¿Suena lógico, cierto? Veamos cómo resulta...',
       focus: 'codigo',
       unlock: { lineCount: true },
@@ -87,12 +95,13 @@ export const CLASE2: Lesson = {
     },
     {
       title: 'Demasiadas líneas',
+      robotGif: 'mirando.gif',
       text: 'Veo algo abajo de tu celda de código... Es un contador de líneas. Si copiaste y pegaste lo mismo 4 veces, podrás ver que son muchas líneas. Seguramente hay una manera más amigable de hacer esto.',
       focus: 'codigo',
-      imagen: 'bingo.gif',
     },
     {
       title: 'El ciclo for',
+      robotGif: 'cabeza.gif',
       text: 'BZZzT- ouch! mE Acaban de cargar... información.... computacional......\n¡For! For... for... El ciclo "for" es una forma de decirle al computador "repite esto N veces". Por ejemplo, la línea "for i in range(2):" significa "haz lo que sigue 2 veces".\nTodo lo que está debajo del for, dentro utilizando sangría (tabulado) es lo que se repite. Aquí está el beat de ejemplo repetido 2 veces con un for: reprodúcelo. ¡Se ve un poco mejor!',
       focus: 'codigo',
       code: '# Ejemplo: el beat de ejemplo, repetido 2 veces con un for\n' + SONIDOS + 'for i in range(2):\n' + ind(GOLPES),
@@ -106,6 +115,7 @@ export const CLASE2: Lesson = {
     },
     {
       title: 'Break',
+      robotGif: 'boombox.gif',
       text: 'La banda de Bingo ensayó la canción, pero sus compañeros no quedaron conformes, lo encontraron muy repetitivo...\n¡Necesita un break! Un break es un compás distinto que aparece después de repetir el patrón, como un fill de batería. Aquí el patrón se repite 3 compases y el break es el cuarto: 4 compases, justo lo que dura la melodía.\nEn código, el break se escribe después del for y sin sangría. Es decir queda fuera del ciclo, así suena una sola vez, cuando el for termina.',
       focus: 'codigo',
       code: '# Ejemplo: el patrón 3 veces y, después del for, un break\n' + SONIDOS + 'for i in range(3):\n' + ind(GOLPES) + BREAK + 'play(bombo, 0.5)\nplay(bombo, 0.5)\nplay(caja, 1)\nplay(caja, 0.5)\nplay(caja, 0.5)\nplay(caja, 1)\n',
@@ -113,6 +123,7 @@ export const CLASE2: Lesson = {
     },
     {
       title: 'Actividad 4: ¡Dame un break!',
+      robotGif: 'mirando.gif',
       text: 'Ahora sí que sí: Con tu beat anterior, haz un for que lo repita 3 veces y, después, un break de 1 compás (distinto al patrón, y sin sangría), con otro ritmo y sonidos. Así tendrás 4 compases: 16 tiempos, justo lo que dura la melodía.',
       focus: 'codigo',
       code: (snap) => (snap(PASO_FOR) !== undefined ? snap(PASO_FOR)!.trimEnd() + '\n' + BREAK : enFor('   ', snap, BREAK)), // parte de tu for de la actividad 3
@@ -120,6 +131,7 @@ export const CLASE2: Lesson = {
     },
     {
       title: 'Actividad final: La canción',
+      robotGif: 'boombox.gif',
       text: 'A la banda de Bingo le gustó como va quedando, y crearon dos secciones nuevas para la canción. En cada parte quieren un ritmo distinto. Crea su línea rítmica: tres secciones, cada una con su propio patrón de 3 compases con for, y su break de 1 compás. Puedes partir de tu beat y cambiarlo.\nUsa variables para los nombres de los tambores y escribe comentarios (líneas que empiezan con #) para no perderte. Todo debe durar 48 tiempos.',
       focus: 'codigo',
       code: '# Define tus variables de sonido aquí:\nbombo = 0\ncaja = 2\nhihat = 4\n\n# --- Sección 1 ---\n# Patrón 1: for i in range(3):\n\n# Break 1:\n\n# --- Sección 2 ---\n# Patrón 2: for i in range(3):\n\n# Break 2:\n\n# --- Sección 3 ---\n# Patrón 3: for i in range(3):\n\n# Break 3:\n',
@@ -129,7 +141,7 @@ export const CLASE2: Lesson = {
     },
     {
       title: "It's getting better",
-      text: 'Bingo, aún en este mundo virtual, pudo hacer valer su talento y darle ritmo a la melodía de sus compañeros. Hoy aprendiste a repetir con for y a cambiar un patrón con un break.\n¡Bingo me dice que te da las gracias, espera verte pronto!',
+      text: 'Bingo, aún en este mundo virtual, pudo hacer valer su talento y darle ritmo a la melodía de sus compañeros. Hoy aprendiste a repetir con ciclos "for" y a cambiar un patrón con un break.\n¡Bingo me dice que te da las gracias, espera verte pronto!',
       imagen: 'bingo.gif',
     },
   ],

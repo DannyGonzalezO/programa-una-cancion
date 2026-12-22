@@ -28,16 +28,19 @@ export const CLASE3: Lesson = {
   steps: [
     {
       title: 'Pensando en Bingo',
+      robotGif: 'mirando.gif',
       text: 'Estaba pensando en mi amigo Bingo. Es muy talentoso, toca cada tambor de la batería con una precisión increíble, es como si cada pata que usa para tocar sus tambores tuviera un cerebro propio... Hace muchas cosas paralelas al mismo tiempo...',
       imagen: 'bingo.gif',
     },
     {
       title: 'Paralelismo',
+      robotGif: 'cabeza.gif',
       text: 'BzzzzzTTT --- aGH! mI CABeZA! ----- nueva... información computacional.....\nA la ejecución de procesos paralelos e independientes, es decir, que se van ejecutando al mismo tiempo sin depender entre ellos, en la computación se le llama "paralelismo".\nEn el caso de este mundo virtual, tenemos celdas. Hasta ahora habíamos trabajado solamente con una a la vez, lo que nos permitió hacer melodías y ritmos, pero en realidad, se pueden escribir varias por separado, y sonar sincronizadas al mismo tiempo.\nEn este ejemplo rítmico, una celda toca solo el hi-hat y la otra solo el bombo. Cada celda es una capa de la música.\nReproduce cada una por separado con "Reproducir celda" y luego las dos juntas con "Reproducir todo", arriba.',
       focus: 'reproducir',
     },
     {
       title: 'Silenciar una capa',
+      robotGif: 'mirando.gif',
       text: 'A veces, querrás solamente escuchar algunas capas. Con el botón "Silenciar" de cada celda, esa capa deja de sonar cuando usas "Reproducir todo".\n¡Pruébalo! Silencia una celda y reproduce todo, luego actívala de nuevo.',
       unlock: { mute: true },
       focus: 'celda-barra',
@@ -45,6 +48,7 @@ export const CLASE3: Lesson = {
     },
     {
       title: 'Actividad 1: caja y toms',
+      robotGif: 'caminando.gif',
       text: 'Así como pueden ser dos, también pueden ser tres. Agregué una tercera celda para otra capa: la caja y los toms. El tom grave es el 11, el medio es el 7 y el agudo es el 8.\nEscribe un patrón de 4 compases (16 tiempos) con la caja y al menos un tom que acompañen al bombo y al hi-hat. Recuerda usar rest para los silencios.',
       cells: [{ group: 'ritmo', title: 'Caja y toms', code: CAJA }],
       focus: 'codigo',
@@ -55,6 +59,7 @@ export const CLASE3: Lesson = {
     },
     {
       title: 'Ritmo y melodía',
+      robotGif: 'boombox.gif',
       text: 'Si antes usamos celdas para hacer melodías, y también para hacer ritmos, entonces ahora podríamos tener ritmos y melodías al mismo tiempo con paralelismo. Cada una está en pestañas separadas, "Melodía" con una celda de piano, y "Ritmo" con una celda de batería.\nReproduce todo y escucha cómo se acompañan.',
       unlock: { tabs: ['ritmo', 'melodia'] },
       cells: [{ group: 'ritmo', title: 'Batería', code: BATERIA }, { group: 'melodia', title: 'Melodía', code: MELODIA }],
@@ -64,6 +69,7 @@ export const CLASE3: Lesson = {
     },
     {
       title: 'Actividad final: Code Together',
+      robotGif: 'caminando.gif',
       text: 'Recordarás que hace poco ayudamos a Bingo, creando una sección rítmica que acompañe la melodía de su banda. Inspirado por esa obra de colaboración, se me ocurrió una idea.\nVas a hacer una pequeña pieza musical, de 4 compases (16 tiempos) con sección rítmica y sección melódica de manera paralela. Cuando sea el momento, con ayuda de mis amigos presentes en la sala, recibirás la parte rítmica o la parte melódica de alguien más, y tendrás que colaborar para completar la parte restante ¡Como si fueran integrantes de una banda haciendo sus secciones por separado!',
       cells: [
         { group: 'ritmo', title: 'Mi ritmo', code: ritmoVacio },
@@ -79,6 +85,7 @@ export const CLASE3: Lesson = {
     },
     {
       title: 'All Together Now',
+      robotGif: 'boombox.gif',
       text: 'Eso es, todos juntos podemos colaborar y ayudarnos, inspirar y sorprendernos, es la magia de crear con más personas, por eso, si tienes dudas, o simplemente quieres preguntar o compartir algo, ¡mira a tu lado y podrías encontrar a alguien!',
       imagen: 'bingo.gif',
     },
