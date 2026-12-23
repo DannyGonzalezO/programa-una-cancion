@@ -230,3 +230,7 @@
 
 .guion-gifs{display:flex;gap:16px;flex-wrap:wrap}
 .guion-gifs label{flex:1 1 240px}
+/* Resaltado en textos del robot: definición (negrita + subrayado rosa), instrucción (negrita), código (caja) */
+.hl-def{font-weight:700;text-decoration:underline;text-decoration-color:var(--pink);text-decoration-thickness:2px;text-underline-offset:3px}
+.hl-inst{font-weight:700}
+.hl-code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;background:var(--field);border:1px solid var(--edge);padding:0 4px}

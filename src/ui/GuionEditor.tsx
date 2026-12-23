@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { LESSONS } from '../course/lessons'
 import { countChanges, exportEdits, identity, isChanged, loadEdits, prune, saveEdits, sig, type Entry, type GuionEdits } from '../course/guion-edits'
 import { Robot } from './Robot'
+import { Rich } from './rich'
 import { ACOMPANANTES, NOMBRES_GIF, ROBOT_GIFS } from '../course/robot'
 
 /** Editor del guion del robot: navega por las clases, edita, agrega, borra y reordena pasos, y exporta los cambios con sugerencias. */
@@ -146,7 +147,7 @@ export function GuionEditor({ onBack }: { onBack: () => void }) {
           <h3>Así se ve</h3>
           <div className="guion-preview">
             <Robot size={90} gif={robotGif || undefined} />{imagen && <img className="lesson-img" height={90} src={`${import.meta.env.BASE_URL}robot/${imagen}`} alt="" />}
-            <div><b>{title}</b>{text.split('\n').map((l, k) => <p key={k}>{l}</p>)}{goal !== undefined && <p className="lesson-task">🎯 {goal}</p>}</div>
+            <div><b>{title}</b>{text.split('\n').map((l, k) => <p key={k}><Rich text={l} /></p>)}{goal !== undefined && <p className="lesson-task">🎯 {goal}</p>}</div>
           </div>
           {eliminados.length > 0 && <details><summary>Pasos eliminados ({eliminados.length})</summary>
             {eliminados.map(({ s, o }) => <div key={o}>{o + 1}. {s.title} <button className="btn small" onClick={() => restaurar(o)}>Restaurar al final</button></div>)}
