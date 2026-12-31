@@ -114,3 +114,28 @@ assert.deepEqual(r.events.map((e) => e.pitches), [[57], [81], [45, 48, 52], [53,
 assert.deepEqual(r.events.slice(2).map((e) => e.name), ['i', 'VI', 'VII'])
 r = mod('play(acorde("X"), 1)', 60, 'mayor'); assert.equal(r.ok, false); assert.match(r.error.message, /romano/)
 console.log('clase 4 OK')
+
+// --- funciones como máquinas y módulo propio (clase 5) ---
+const REC = 'acorde_mayor = [0, 4, 7]\nacorde_menor = [0, 3, 7]\nacorde_dis = [0, 3, 6]\nescala_mayor = [2, 2, 1, 2, 2, 2]\nescala_menor = [2, 1, 2, 2, 1, 2]\n'
+const FAC = 'def acorde(fundamental, tipo):\n    notas = []\n    for d in tipo:\n        notas.append(fundamental + d)\n    return notas\n'
+const FES = 'def escala(fundamental, tipo):\n    nota = fundamental\n    notas = [nota]\n    for salto in tipo:\n        nota = nota + salto\n        notas.append(nota)\n    return notas\n'
+const LIB = REC + FAC + FES + 'def eco(m):\n    r = []\n    for n in m:\n        r.append(n)\n        r.append(n)\n    return r\ndef frase():\n    play(60, 1)\n    play(62, 1)\nplay(acorde(60, acorde_mayor), 2)\n'
+const llamar = (code, expr) => { py.globals.set('_src', code); py.globals.set('_ex', expr); return JSON.parse(py.runPython('run_llamada(_src, _ex, False)')) }
+r = run2(LIB, false)
+assert.deepEqual(r.funciones[0], { name: 'acorde', params: [{ name: 'fundamental', lista: false }, { name: 'tipo', lista: true }] })
+r = llamar(LIB, 'escala(60, escala_menor)'); assert.deepEqual(r.value, [60, 62, 63, 65, 67, 68, 70]); assert.deepEqual(r.events, [])
+r = llamar(LIB, 'frase()'); assert.equal(r.nada, true); assert.equal(r.events.length, 2)
+r = llamar(LIB, 'acorde(60, nada)'); assert.equal(r.ok, false)
+for (const [t, tipo] of [[60, 'mayor'], [57, 'menor']]) {
+  r = run2(LIB, false, [`propio:${t}:${tipo}`])
+  const ref = run2('play(escala, 1)\nfor g in ["I","II","III","IV","V","VI","VII"]:\n    play(acorde(g), 1)', false, [`modulo:${t}:${tipo}`])
+  assert.deepEqual(r.propio.escala, ref.events[0].pitches); assert.deepEqual(r.propio.acordes, ref.events.slice(1).map((e) => e.pitches))
+}
+r = run2('for n in eco([mi_escala[0], mi_escala[2]]):\n    play(n, 1)\nplay(mi_acorde("V"), 4)\nfrase()', false, ['biblio:' + LIB, 'propio:60:mayor'])
+assert.equal(r.ok, true, JSON.stringify(r.error))
+assert.deepEqual(r.events.map((e) => e.pitches), [[60], [60], [64], [64], [55, 59, 62], [60], [62]])
+assert.deepEqual(r.events.slice(4).map((e) => [e.line, e.start]), [[3, 4], [4, 8], [4, 9]]); assert.deepEqual(r.funciones, []); assert.deepEqual(r.listas, [])
+r = run2(REC + FAC, false, ['propio:60:mayor']); assert.equal(r.propio.escala, null); assert.equal(r.propio.acordes.length, 7)
+r = run2('play(60, 1)', false, ['biblio:def x(:']); assert.equal(r.ok, false); assert.match(r.error.message, /Mis funciones/)
+r = run2(REC + FES.replace('    return notas\n', ''), false, ['propio:60:mayor']); assert.match(r.propio.errorEscala, /7 notas/)
+console.log('clase 5 OK')

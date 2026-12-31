@@ -14,7 +14,7 @@ const ready = (async () => {
 })()
 ready.catch((err) => post({ id: -1, loadError: String(err) }))
 
-self.onmessage = async (e: MessageEvent<{ id: number; code: string; kind?: 'run' | 'viz' | 'probe'; expr?: string; opts?: RunOpts }>) => {
+self.onmessage = async (e: MessageEvent<{ id: number; code: string; kind?: 'run' | 'viz' | 'probe' | 'llamar'; expr?: string; opts?: RunOpts }>) => {
   const { id, code, kind = 'run', expr = '', opts = {} } = e.data
   try {
     await ready
@@ -22,7 +22,7 @@ self.onmessage = async (e: MessageEvent<{ id: number; code: string; kind?: 'run'
     pyodide!.globals.set('_ayudas', opts.ayudas !== false)
     pyodide!.globals.set('_extras', JSON.stringify(opts.extras ?? []))
     pyodide!.globals.set('_expr', expr)
-    const call = kind === 'viz' ? 'run_visualizer(_src)' : kind === 'probe' ? 'run_probe(_src, _expr, _ayudas, _extras_t())' : 'run_student_code(_src, _ayudas, _extras_t())'
+    const call = kind === 'viz' ? 'run_visualizer(_src)' : kind === 'llamar' ? 'run_llamada(_src, _expr, _ayudas, _extras_t())' : kind === 'probe' ? 'run_probe(_src, _expr, _ayudas, _extras_t())' : 'run_student_code(_src, _ayudas, _extras_t())'
     const result: RunResult | VizResult | ProbeResult = JSON.parse(pyodide!.runPython(`import json as _json\n_extras_t = lambda: tuple(_json.loads(_extras))\n${call}`) as string)
     post({ id, result })
   } catch (err) {

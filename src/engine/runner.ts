@@ -1,4 +1,4 @@
-import type { ProbeResult, RunOpts, RunResult, VizResult } from './types'
+import type { LlamadaResult, ProbeResult, RunOpts, RunResult, VizResult } from './types'
 
 let worker: Worker | null = null
 let seq = 0
@@ -30,7 +30,7 @@ function getWorker() {
   return worker
 }
 
-function send<T>(msg: { code: string; kind: 'run' | 'viz' | 'probe'; expr?: string; opts?: RunOpts }): Promise<T> {
+function send<T>(msg: { code: string; kind: 'run' | 'viz' | 'probe' | 'llamar'; expr?: string; opts?: RunOpts }): Promise<T> {
   return new Promise((ok, fail) => {
     const id = ++seq
     pending.set(id, { ok: ok as (r: never) => void, fail })
@@ -42,3 +42,5 @@ export const runCode = (code: string, opts: RunOpts = {}) => send<RunResult>({ c
 export const runVisualizer = (code: string) => send<VizResult>({ code, kind: 'viz' })
 /** Ejecuta el código y evalúa `expr` (para revisar las funciones del estudiante con entradas conocidas). */
 export const runProbe = (code: string, expr: string, opts: RunOpts = {}) => send<ProbeResult>({ code, kind: 'probe', expr, opts })
+/** Usa una función del estudiante como «máquina»: `expr` es la llamada, por ejemplo `acorde(60, acorde_mayor)`. */
+export const runLlamada = (code: string, expr: string, opts: RunOpts = {}) => send<LlamadaResult>({ code, kind: 'llamar', expr, opts })

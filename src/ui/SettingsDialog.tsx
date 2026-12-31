@@ -35,7 +35,7 @@ export function SettingsDialog({ settings, onChange, onClose }: Props) {
           <div className="gb">
             <label htmlFor="codigo">Código de acceso</label>
             <input id="codigo" className="sk code-input" type="text" value={code} onChange={(e) => tryCode(e.target.value)} placeholder="Escribe un código" autoComplete="off" />
-            {settings.borrador && <span><b>Desbloqueado: clases en borrador (Clase 4).</b>{' '}<button className="btn small" onClick={() => { setCode(''); onChange({ borrador: false }) }}>Volver a bloquear</button></span>}
+            {settings.borrador && <span><b>Desbloqueado: clases en borrador (Clases 4 y 5).</b>{' '}<button className="btn small" onClick={() => { setCode(''); onChange({ borrador: false }) }}>Volver a bloquear</button></span>}
             {settings.guionEditor && <b>Desbloqueado: en el menú de inicio aparece «Editor del guion».</b>}
             {settings.unlocked && <b>Desbloqueado: el Laboratorio ahora incluye el visualizador de apoyo (escalas, modos y círculo de quintas).</b>}
           </div>

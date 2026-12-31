@@ -10,6 +10,12 @@ export interface NoteEvent {
 /** Una lista creada por el código, con sus valores al terminar. */
 export interface Lista { name: string; values: unknown[] }
 
+/** Una función definida por el estudiante. */
+export interface Funcion { name: string; params: { name: string; lista: boolean }[] }
+/** Lo que entregan las funciones `escala` y `acorde` del estudiante en la tonalidad elegida. */
+export interface Propio { escala: number[] | null; acordes: number[][] | null; errorEscala: string | null; errorAcorde: string | null }
+export interface LlamadaResult { ok: boolean; nada: boolean; value: unknown; events: NoteEvent[]; error?: { type: string; message: string } }
+
 export interface RunError {
   type: string
   message: string
@@ -22,6 +28,8 @@ export interface RunResult {
   totalBeats: number
   output?: string // lo que el código imprimió con print
   listas?: Lista[]
+  funciones?: Funcion[]
+  propio?: Propio | null
   error?: RunError
 }
 

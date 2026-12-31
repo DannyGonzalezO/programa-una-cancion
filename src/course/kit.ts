@@ -6,7 +6,7 @@ import type { Prueba } from './pruebas'
 export type Focus = 'codigo' | 'piano-roll' | 'instrumento' | 'reproducir' | 'celda-barra' | 'nombre' | 'herramienta'
 
 /** Panel especial de un paso, entre las celdas y el instrumento. */
-export type Herramienta = 'lista' | 'escala' | 'improvisar' | 'grados' | 'modulo' | 'tonalidades'
+export type Herramienta = 'lista' | 'escala' | 'improvisar' | 'grados' | 'modulo' | 'tonalidades' | 'maquina' | 'laboratorio' | 'pedales' | 'propio'
 
 /** Una celda tal como la ve la revisión de una actividad: su código y lo que sonó al ejecutarla. */
 export interface TaskCell {
@@ -23,6 +23,7 @@ export interface TaskCell {
 }
 
 export interface TaskCtx {
+  pedales: number // funciones que reciben una melodía y entregan otra distinta
   improvisadas: number // notas de la escala tocadas sobre los acordes de fondo
   tonalidades: number // tonalidades en que se escuchó el mismo código
   cells: TaskCell[]

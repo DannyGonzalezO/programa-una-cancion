@@ -1,6 +1,6 @@
 import { marcar, pasoActual, reiniciarPruebas } from './course/pruebas'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { runCode, runProbe, runVisualizer } from './engine/runner'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
+import { runLlamada, runCode, runProbe, runVisualizer } from './engine/runner'
 import { play, preloadKit, preloadSound, setBpm, setLoop, startRecording, stop, stopRecording, update } from './engine/sequencer'
 import { transcribe, type Transcription } from './engine/transcribe'
 import { localBeat, type CellTrack } from './engine/timeline'
@@ -28,7 +28,8 @@ import { DrumPads } from './ui/DrumPads'
 import { Fretboard } from './ui/Fretboard'
 import { Piano } from './ui/Piano'
 import { EscalaViva, ListaViva, ModuloMusical, PanelImprovisar, type Improv } from './ui/Herramientas'
-import { LA_MENOR, notasDelModulo } from './course/escalas'
+import { LaboratorioAcordes, Maquinas, Pedalera, type EnPiano } from './ui/Maquinas'
+import { LA_MENOR, notasDelModulo, tonicaMidi } from './course/escalas'
 import './App.css'
 
 function OfflineChip({ state, retry }: { state: OfflineState; retry: () => void }) {
@@ -64,10 +65,16 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
   const features: Features = lesson ? featuresAt(lesson, reached) : FULL
   const herramienta = lesson?.steps[step].herramienta
   const modulo: Modulo = herramienta === 'grados' ? { tonica: 0, tipo: 'mayor' } : project.modulo ?? { tonica: 0, tipo: 'mayor' }
-  const runOpts = { ayudas: lesson?.ayudas !== false, extras: (lesson ? extrasAt(lesson, reached) : []).map((e) => (e === 'modulo' ? `modulo:${modulo.tonica > 5 ? 48 + modulo.tonica : 60 + modulo.tonica}:${modulo.tipo}` : e)) }
+  const runOpts = { ayudas: lesson?.ayudas !== false, extras: (lesson ? extrasAt(lesson, reached) : []).map((e) => (e === 'modulo' || e === 'propio' ? `${e}:${tonicaMidi(modulo)}:${modulo.tipo}` : e)) }
   const optsKey = JSON.stringify(runOpts)
   const optsRef = useRef(runOpts)
   optsRef.current = runOpts
+  /** Las demás celdas reciben además las funciones de la celda «Mis funciones», si la hay. */
+  const optsDe = (c: Cell) => {
+    const b = projectRef.current.cells.find((x) => x.biblioteca)
+    return b && b.id !== c.id ? { ...optsRef.current, extras: [`biblio:${b.code}`, ...optsRef.current.extras] } : optsRef.current
+  }
+  const claveDe = (c: Cell) => JSON.stringify(optsDe(c)) + '|' + c.code
   const [groupSel, setGroup] = useState<Group>(lesson?.base.tabs[0] ?? 'melodia')
   const group: Group = features.tabs.includes(groupSel) ? groupSel : features.tabs[0]
   const snaps = useRef<Record<number, Record<string, string>>>({}) // código de cada celda tal como quedó al salir de cada paso
@@ -132,18 +139,18 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
   /** Celdas que suenan en un modo. En solitario la celda suena una vez desde el inicio. */
   const tracksFor = (m: Mode, p: Project, res: Record<string, CellResult>): CellTrack[] =>
     p.cells
-      .filter((c) => (m === 'all' ? !c.muted : c.id === m) && (res[c.id]?.totalBeats ?? 0) > 0)
+      .filter((c) => (m === 'all' ? !c.muted && !c.biblioteca : c.id === m) && (res[c.id]?.totalBeats ?? 0) > 0)
       .map((c) => ({
         id: c.id, instrument: instrumentOf(c.group), sound: c.sound, kit: c.kit, events: res[c.id]!.events, totalBeats: res[c.id]!.totalBeats,
         startBar: m === 'all' ? c.startBar : 1, repeat: m === 'all' ? c.repeat : 1, bpb: p.beatsPerBar ?? 4,
       }))
 
   const runCell = async (c: Cell) => {
-    const r = await runCode(c.code, optsRef.current)
+    const r = await runCode(c.code, optsDe(c))
     setResults((prev) => {
       const old = prev[c.id]
       // con error se conserva la última versión válida (visual y sonido)
-      const next: CellResult = r.ok ? { events: r.events, totalBeats: r.totalBeats, output: r.output, listas: r.listas } : { events: old?.events ?? [], totalBeats: old?.totalBeats ?? 0, output: r.output, listas: old?.listas, error: r.error }
+      const next: CellResult = r.ok ? { events: r.events, totalBeats: r.totalBeats, output: r.output, listas: r.listas, funciones: r.funciones, propio: r.propio } : { events: old?.events ?? [], totalBeats: old?.totalBeats ?? 0, output: r.output, listas: old?.listas, funciones: old?.funciones, propio: old?.propio, error: r.error }
       const merged = { ...prev, [c.id]: next }
       resultsRef.current = merged
       return merged
@@ -154,7 +161,7 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
   useEffect(() => {
     const t = setTimeout(() => {
       for (const c of project.cells) {
-        const key = optsKey + '|' + c.code
+        const key = claveDe(c)
         if (lastCode.current[c.id] !== key) { lastCode.current[c.id] = key; void runCell(c) }
       }
     }, 400)
@@ -202,7 +209,7 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
     if (modeRef.current === m) { finish(); return }
     // si alguna celda aún no se ha ejecutado, se ejecuta antes de sonar
     for (const c of projectRef.current.cells) {
-      if ((m === 'all' || c.id === m) && !resultsRef.current[c.id]) { lastCode.current[c.id] = optsKey + '|' + c.code; await runCell(c) }
+      if ((m === 'all' || c.id === m) && !resultsRef.current[c.id]) { lastCode.current[c.id] = claveDe(c); await runCell(c) }
     }
     const tracks = tracksFor(m, projectRef.current, resultsRef.current)
     if (tracks.length === 0) return
@@ -214,7 +221,7 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
 
   const recordCell = async (c: Cell) => {
     finish()
-    for (const o of projectRef.current.cells) if (!resultsRef.current[o.id]) { lastCode.current[o.id] = optsKey + '|' + o.code; await runCell(o) }
+    for (const o of projectRef.current.cells) if (!resultsRef.current[o.id]) { lastCode.current[o.id] = claveDe(o); await runCell(o) }
     const others = backing ? tracksFor('all', projectRef.current, resultsRef.current).filter((t) => t.id !== c.id) : []
     setTakes((t) => { const { [c.id]: _, ...rest } = t; return rest })
     setRecCell({ id: c.id, state: { phase: 'count', count: 1 } })
@@ -274,6 +281,7 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
           return
         }
         if (JSON.stringify(r.value) !== JSON.stringify(x.expect)) {
+          if (r.value === null) { setTests({ state: 'fail', message: `${x.expr} no entregó nada: revisa que tu función tenga return.` }); return }
           setTests({ state: 'fail', message: x.hint ?? `${x.expr} debería dar ${JSON.stringify(x.expect)}, pero da ${JSON.stringify(r.value)}` })
           return
         }
@@ -299,10 +307,22 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
   }, [herramienta, mode, firma, modulo.tonica, modulo.tipo])
   const nTonos = oidas.firma === firma ? oidas.tonos.length : 0
   const agregarLinea = (g: Group, linea: string) => {
-    const c = projectRef.current.cells.find((x) => x.group === g)
+    const c = projectRef.current.cells.find((x) => x.group === g && !x.biblioteca)
     if (c) setProject((p) => ({ ...p, cells: p.cells.map((x) => (x.id === c.id ? { ...x, code: x.code.replace(/\s+$/, '') + '\n' + linea + '\n' } : x)) }))
   }
+  // Pedales que funcionan: se prueba cada función de un parámetro con una melodía conocida
+  const [nPedales, setNPedales] = useState(0)
+  const c0 = project.cells[0], fs0 = c0 ? results[c0.id]?.funciones : undefined
+  useEffect(() => {
+    if (herramienta !== 'pedales' || !c0) return
+    let vivo = true
+    void Promise.all((fs0 ?? []).filter((f) => f.params.length === 1 && f.params[0].lista).map((f) => runLlamada(c0.code, `${f.name}([60, 62, 65])`, optsDe(c0)))).then((rs) => {
+      if (vivo) setNPedales(rs.filter((r) => r.ok && Array.isArray(r.value) && r.value.length > 0 && r.value.every((n) => typeof n === 'number') && r.value.join() !== '60,62,65').length)
+    })
+    return () => { vivo = false }
+  }, [herramienta, fs0])
   const taskCtx: TaskCtx = {
+    pedales: nPedales,
     improvisadas: improv.dentro,
     tonalidades: nTonos,
     cells: project.cells.map((c) => {
@@ -312,7 +332,9 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
     tests,
   }
   const countOf = (g: Group) => project.cells.filter((c) => c.group === g && !c.oculta).length
-  const groupCells = project.cells.filter((c) => c.group === group && !c.oculta)
+  const groupCells = project.cells.filter((c) => c.group === group && !c.oculta).sort((a, b) => Number(!!a.biblioteca) - Number(!!b.biblioteca)) // «Mis funciones» va al final
+  const plegable = (c: Cell) => !!c.biblioteca && project.cells.length > 1 // con más celdas, se puede plegar
+  const [verFunciones, setVerFunciones] = useState(false)
   // en una clase, si la pestaña elegida quedó sin celdas (por ejemplo, al retroceder), se muestra la de la primera celda
   useEffect(() => {
     const vis = project.cells.filter((c) => !c.oculta && features.tabs.includes(c.group))
@@ -323,8 +345,12 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
   const current = groupCells.find((c) => c.id === focusId) ?? groupCells[0]
   // escala que se marca en el piano (en todas las octavas; la tónica en rosa)
   const escalaHecha = (results[project.cells[0]?.id]?.listas?.find((l) => l.name === 'escala')?.values ?? []).filter((x): x is number => typeof x === 'number' && Number.isInteger(x) && x >= 0 && x <= 127)
-  const marcada = herramienta === 'escala' || herramienta === 'improvisar' ? escalaHecha : herramienta && herramienta !== 'lista' ? notasDelModulo(modulo) : []
-  const colorPiano = marcada.length ? (p: number) => (p % 12 === marcada[0] % 12 ? 'rosa' : marcada.some((x) => x % 12 === p % 12) ? 'amarillo' : null) : undefined
+  const biblio = results[project.cells.find((c) => c.biblioteca)?.id ?? '']
+  const marcada = herramienta === 'escala' || herramienta === 'improvisar' ? escalaHecha : herramienta === 'propio' ? biblio?.propio?.escala ?? [] : herramienta === 'grados' || herramienta === 'modulo' || herramienta === 'tonalidades' ? notasDelModulo(modulo) : []
+  const [enPiano, setEnPiano] = useState<EnPiano>({ marcas: [], sonando: [] }) // lo que muestran las máquinas, el laboratorio y los pedales
+  const mostrar = (p: Partial<EnPiano>) => setEnPiano((o) => ({ ...o, ...p }))
+  const exactas = herramienta === 'maquina' || herramienta === 'laboratorio' || herramienta === 'pedales'
+  const colorPiano = exactas ? (p: number) => (enPiano.marcas[0] === p ? 'rosa' : enPiano.marcas.includes(p) ? 'amarillo' : null) : marcada.length ? (p: number) => (p % 12 === marcada[0] % 12 ? 'rosa' : marcada.some((x) => x % 12 === p % 12) ? 'amarillo' : null) : undefined
   const activos = Object.values(active).flat()
   const labOwner = groupCells.find((c) => c.view === 'lab')?.id ?? null
 
@@ -367,7 +393,8 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
       <div className="panel win">
         {groupCells.length === 0 && <div className="empty">No hay celdas de {GROUP_LABEL[group]}. Usa «+ Agregar celda».</div>}
         {groupCells.map((c) => (
-          <CellView
+          plegable(c) && !verFunciones ? <button key={c.id} className="btn" aria-expanded={false} onClick={() => setVerFunciones(true)}>▸ Ver «{c.title}»{results[c.id]?.error ? ' (⚠ tiene un error)' : ''}</button> :
+          <Fragment key={c.id}>{plegable(c) && <button className="btn plegar" aria-expanded onClick={() => setVerFunciones(false)}>▾ Ocultar «{c.title}»</button>}<CellView
             key={c.id} cell={c} result={results[c.id]} beat={localOf(c.id)} active={active[c.id] ?? []}
             showVars={settings.showVars} playing={mode === c.id}
             viz={vizResults[c.id]} unlocked={settings.unlocked} keyboard={c.id === labOwner}
@@ -377,7 +404,7 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
               onBacking: setBacking, onRecord: () => void recordCell(c), onStop: () => stopRec(c), onAppend: () => appendTake(c),
               onDiscard: () => setTakes((o) => { const { [c.id]: _, ...rest } = o; return rest }),
             }}
-          />
+          /></Fragment>
         ))}
       </div>
         </>
@@ -391,6 +418,15 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
         onNota={herramienta === 'modulo' && group === 'melodia' ? (l) => agregarLinea('melodia', l) : undefined}
         onAcorde={herramienta === 'modulo' && group === 'armonia' ? (l) => agregarLinea('armonia', l) : undefined}
         tonalidades={herramienta === 'tonalidades' ? nTonos : undefined} />}
+
+      {(herramienta === 'maquina' || herramienta === 'pedales') && project.cells[0] && (() => {
+        const c = project.cells[0], r = results[c.id], P = herramienta === 'maquina' ? Maquinas : Pedalera
+        return <P key={step} funciones={r?.funciones ?? []} listas={r?.listas ?? []} codigo={c.code} bpm={project.bpm} llamar={(e) => runLlamada(c.code, e, optsDe(c))} mostrar={mostrar} />
+      })()}
+      {herramienta === 'laboratorio' && <LaboratorioAcordes bpm={project.bpm} mostrar={mostrar} />}
+      {herramienta === 'propio' && <ModuloMusical modulo={modulo} editable propio={biblio?.propio ?? null} active={activos} onModulo={(m) => setProject((p) => ({ ...p, modulo: m }))}
+        onNota={group === 'melodia' && project.cells.some((c) => c.group === 'melodia' && !c.biblioteca) ? (l) => agregarLinea('melodia', l) : undefined}
+        onAcorde={group === 'armonia' ? (l) => agregarLinea('armonia', l) : undefined} />}
 
       {view === 'celdas' && labOwner === null && (group === 'ritmo' || current) && features.instrument && <div className="piano-wrap">
         {group === 'ritmo' ? (
@@ -410,7 +446,7 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
             {features.guiaNotas && <>{' '}<NotesGuide /></>}
             {' '}{features.sound && <label>Sonido <select data-hl="sonido" className="sk" aria-label="Sonido del instrumento de abajo" value={current!.sound} onChange={(e) => patchCell(current!.id, { sound: e.target.value as Sound })}>{SOUNDS.filter((x) => features.sounds.includes(x)).map((x) => <option key={x} value={x}>{SOUND_LABEL[x]}</option>)}</select></label>}
             {current!.board === 'teclado'
-              ? <Piano playing={soundingPitches} sound={current!.sound} colorOf={colorPiano} saltos={herramienta === 'escala' ? escalaHecha : undefined} onNote={alTocar} />
+              ? <Piano playing={exactas ? [...soundingPitches, ...enPiano.sonando] : soundingPitches} sound={current!.sound} colorOf={colorPiano} saltos={herramienta === 'escala' ? escalaHecha : undefined} onNote={alTocar} />
               : <Fretboard kind={current!.board} sound={current!.sound} playing={soundingPitches} />}
           </>
         )}

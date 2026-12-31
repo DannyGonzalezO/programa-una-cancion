@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { Lista, NoteEvent } from '../engine/types'
+import type { Lista, NoteEvent, Propio } from '../engine/types'
 import { noteOff, noteOn } from '../engine/sequencer'
 import type { Modulo } from '../project/types'
 import { NOMBRES, acordesDelModulo, notasDelModulo } from '../course/escalas'
@@ -73,19 +73,23 @@ interface ModuloProps {
   onModulo: (m: Modulo) => void
   onNota?: (linea: string) => void // agrega la línea a la celda de melodía
   onAcorde?: (linea: string) => void // agrega la línea a la celda de acordes
+  propio?: Propio | null // clase 5: lo que entregan las funciones del estudiante (null = todavía nada)
   tonalidades?: number // cuántas tonalidades ha escuchado con el mismo código
 }
 
 /** Módulo musical: eliges la escala; da notas por índice y acordes por número romano. */
-export function ModuloMusical({ modulo, editable, active, onModulo, onNota, onAcorde, tonalidades }: ModuloProps) {
+export function ModuloMusical({ modulo, editable, active, onModulo, onNota, onAcorde, tonalidades, propio }: ModuloProps) {
   const [tocados, setTocados] = useState<Set<number>>(new Set())
   useEffect(() => { if (tocados.size >= 3) marcar('acordes') }, [tocados])
-  const notas = notasDelModulo(modulo)
-  const acordes = acordesDelModulo(modulo)
-  const suenaNota = (i: number) => active.some((e) => e.src?.some((s) => s.list === 'escala' && s.index === i))
+  const suyo = propio !== undefined // módulo hecho con sus propias funciones: se muestra exactamente lo que entregan
+  const L = suyo ? 'mi_escala' : 'escala', A = suyo ? 'mi_acorde' : 'acorde'
+  const notas = suyo ? propio?.escala ?? null : notasDelModulo(modulo)
+  const fijos = acordesDelModulo(modulo)
+  const acordes = !suyo ? fijos : propio?.acordes ? fijos.map((a, i) => ({ ...a, notas: propio.acordes![i] })) : null
+  const suenaNota = (i: number) => active.some((e) => e.src?.some((s) => s.list === L && s.index === i))
   return (
     <section className="win herramienta modulo" aria-label="Módulo musical">
-      <div className="herr-ttl">Módulo musical</div>
+      <div className="herr-ttl">{suyo ? <>Tu módulo musical <span className="muted">— funciona con tus funciones escala y acorde</span></> : 'Módulo musical'}</div>
       <div className="herr-fila">
         <label>Nota de inicio <select className="sk" aria-label="Nota de inicio" data-hl="tonalidad" disabled={!editable} value={modulo.tonica} onChange={(e) => onModulo({ ...modulo, tonica: Number(e.target.value) })}>{NOMBRES.map((n, i) => <option key={n} value={i}>{n}</option>)}</select></label>
         <span className="seg" role="group" aria-label="Tipo de escala">
@@ -94,20 +98,22 @@ export function ModuloMusical({ modulo, editable, active, onModulo, onNota, onAc
         <b>{NOMBRES[modulo.tonica]} {modulo.tipo}</b>
         {tonalidades !== undefined && <span>Tonalidades escuchadas con el mismo código: <b>{tonalidades}</b></span>}
       </div>
-      {onNota && <>
-        <div className="muted">Notas: haz clic para escuchar una y agregarla a tu melodía</div>
+      {suyo && !notas && <div className="mod-apagado">🔌 Notas apagadas: {propio?.errorEscala ?? 'se encienden con tu función escala(fundamental, tipo)'}</div>}
+      {(onNota || suyo) && notas && <>
+        <div className="muted">Notas: haz clic para escuchar una{onNota ? ' y agregarla a tu melodía' : ''}</div>
         <div className="mod-notas">
           {notas.map((n, i) => (
-            <button key={i} className={`mod-nota ${i % 7 === 0 ? 'tonica' : ''} ${suenaNota(i) ? 'on' : ''}`} aria-label={`escala[${i}], ${NOMBRES[n % 12]}`} onClick={() => { tocarNotas([n], 400); onNota(`play(escala[${i}], 1)`) }}><code>[{i}]</code>{NOMBRES[n % 12]}</button>
+            <button key={i} className={`mod-nota ${i % 7 === 0 ? 'tonica' : ''} ${suenaNota(i) ? 'on' : ''}`} aria-label={`${L}[${i}], ${NOMBRES[n % 12]}`} onClick={() => { tocarNotas([n], 400); onNota?.(`play(${L}[${i}], 1)`) }}><code>[{i}]</code>{NOMBRES[n % 12]}</button>
           ))}
         </div>
       </>}
-      <div className="muted">Acordes: haz clic para escuchar uno{onAcorde ? ' y agregarlo a tu progresión' : ''} · <span className="ley mayor">mayor</span> <span className="ley menor">menor</span> <span className="ley dis">disminuido</span></div>
+      {suyo && !acordes && <div className="mod-apagado">🔌 Acordes apagados: {propio?.errorAcorde ?? 'se encienden con tu función acorde(fundamental, tipo)'}</div>}
+      {acordes && <><div className="muted">Acordes: haz clic para escuchar uno{onAcorde ? ' y agregarlo a tu progresión' : ''} · <span className="ley mayor">mayor</span> <span className="ley menor">menor</span> <span className="ley dis">disminuido</span></div>
       <div className="mod-acordes">
         {acordes.map((a, i) => (
-          <button key={i} className={`mod-acorde ${a.tipo} ${active.some((e) => e.name === a.grado && e.pitches.length === 3) ? 'on' : ''}`} aria-label={`Acorde ${a.grado}, ${a.nombre}`} onClick={() => { tocarNotas(a.notas); setTocados((s) => new Set(s).add(i)); onAcorde?.(`play(acorde("${a.grado}"), 4)`) }}><b>{a.grado}</b><span>{a.nombre}</span></button>
+          <button key={i} className={`mod-acorde ${a.tipo} ${active.some((e) => e.name === a.grado && e.pitches.length === 3) ? 'on' : ''}`} aria-label={`Acorde ${a.grado}, ${a.nombre}`} onClick={() => { tocarNotas(a.notas); setTocados((s) => new Set(s).add(i)); onAcorde?.(`play(${A}("${a.grado}"), 4)`) }}><b>{a.grado}</b><span>{a.nombre}</span></button>
         ))}
-      </div>
+      </div></>}
     </section>
   )
 }

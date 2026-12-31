@@ -24,6 +24,7 @@ export interface Cell {
   kit: Kit // kit de batería (solo Ritmo)
   board: Board // instrumento visible en el Laboratorio
   viz: string // script del visualizador (Python): qué notas se resaltan en el instrumento
+  biblioteca?: boolean // «Mis funciones»: presta sus funciones a las otras celdas y no suena en «Reproducir todo»
   oculta?: boolean // suena, pero no se muestra (acordes de fondo de una actividad)
   muted?: boolean // silenciada: no suena en «Reproducir todo»
 }

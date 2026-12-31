@@ -267,3 +267,22 @@
 .ley{color:var(--text);border:1px solid var(--edge);padding:0 5px}
 .mod-nota.on,.mod-acorde.on{outline:3px solid var(--edge);outline-offset:-3px}
 @media (max-width:760px){.mod-notas{grid-template-columns:repeat(8,minmax(0,1fr))}.mod-acordes{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* Clase 5: máquinas (funciones), laboratorio de acordes y pedalera */
+.maquina{display:grid;grid-template-columns:minmax(90px,auto) minmax(220px,1fr) auto minmax(230px,1.1fr);align-items:center;gap:8px 14px;border:1px solid var(--edge);background:#C4C6CC;box-shadow:inset 1px 1px 0 var(--hi),inset -1px -1px 0 var(--lo);padding:8px 10px}
+.maq-nombre code{font:bold 14px var(--code-font,Consolas,'Courier New',monospace);background:var(--title);color:#fff;padding:4px 8px}
+.maq-perillas{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+.maq-perillas label{display:inline-flex;align-items:center;gap:6px}
+.perilla{display:inline-flex;align-items:center;gap:6px}.perilla input{width:150px;accent-color:var(--pink)}.perilla b{min-width:24px}
+.maq-salida{background:var(--field);border:1px solid var(--edge);padding:6px 8px;min-height:32px}
+.maq-salida code,.herramienta code{font-size:13px}
+.maq-mal{color:#A3231A;font-weight:bold}
+.lab-acordes{display:grid;grid-template-columns:minmax(260px,auto) 1fr;gap:10px 24px;align-items:center}
+.misterios{display:flex;flex-direction:column;gap:6px}.misterios .btn{text-align:left}
+.pedal{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:110px;padding:8px 12px;border:2px solid var(--edge);background:#7FDBB5;color:var(--text);font:bold 14px var(--code-font,Consolas,'Courier New',monospace);cursor:pointer}
+.pedal small{font:12px var(--ui-font,Tahoma,Arial,sans-serif)}
+.pedal .led{width:12px;height:12px;border-radius:50%;border:1px solid var(--edge);background:#5b2a2a}.pedal.on .led{background:#ff3b30}
+.pedal.on{background:var(--pink)}
+.mod-apagado{padding:8px 10px;border:1px dashed var(--edge);background:#C4C6CC}
+@media (max-width:760px){.maquina,.lab-acordes{grid-template-columns:minmax(0,1fr)}}
+.btn.plegar{margin-bottom:6px}

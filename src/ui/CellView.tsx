@@ -1,7 +1,7 @@
 import { marcar } from '../course/pruebas'
 import { FULL, type Features } from '../course/features'
 import { useMemo } from 'react'
-import type { Lista, NoteEvent, RunError } from '../engine/types'
+import type { Funcion, Lista, NoteEvent, Propio, RunError } from '../engine/types'
 import { GROUP_COLOR, GROUP_LABEL, KITS, KIT_LABEL, SOUNDS, boardPatch, SOUND_LABEL, instrumentOf, type Board, type Cell, type Kit, type Sound } from '../project/types'
 import { CodeEditor } from './CodeEditor'
 import { LabView, type VizState } from './LabView'
@@ -13,6 +13,8 @@ export interface CellResult {
   totalBeats: number
   output?: string // lo que imprimió el código
   listas?: Lista[]
+  funciones?: Funcion[]
+  propio?: Propio | null
   error?: RunError
 }
 

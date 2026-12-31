@@ -151,14 +151,21 @@ def play(note, duration=1):
         if not isinstance(p, int) or not (0 <= p <= 127):
             raise ValueError("La nota debe ser un número entero entre 0 y 127")
     frame = sys._getframe(1)
-    line = frame.f_lineno
-    arg_name = _names.get(line)
+    propia = frame.f_code.co_filename == "<celda>"
+    if not propia:  # la llamó una función de «Mis funciones»: se destaca la línea de esta celda que la usó
+        f = frame
+        while f is not None and f.f_code.co_filename != "<celda>":
+            f = f.f_back
+        line = f.f_lineno if f is not None else 0
+    else:
+        line = frame.f_lineno
+    arg_name = _names.get(line) if propia else None
     if len(_events) >= _MAX_VUELTAS:
         raise RuntimeError("Son demasiadas notas: revisa si algún ciclo se repite más de lo que querías")
     _events.append({
         "pitches": pitches, "start": _cursor, "duration": duration,
         "line": line, "name": _resolve_name(frame, arg_name, note) if arg_name else getattr(note, "nombre", None),
-        "src": _origen(frame, line),
+        "src": _origen(frame, line) if propia else [],
     })
     _cursor += duration
 
@@ -302,6 +309,104 @@ def _error(e, filename):
     return {"type": type(e).__name__, "message": str(e), "line": line}
 
 
+# --- Clase 5: las funciones del estudiante como «máquinas» y su propio módulo musical ---
+def _es_lista_de_notas(v):
+    return isinstance(v, (list, tuple)) and len(v) > 0 and all(isinstance(x, int) and not isinstance(x, bool) and 0 <= x <= 127 for x in v)
+
+
+def _funciones(source, env):
+    """Las funciones que definió el estudiante; `lista` dice si el parámetro se usa como lista."""
+    res = []
+    for node in ast.parse(source).body:
+        if not isinstance(node, ast.FunctionDef) or not callable(env.get(node.name)):
+            continue
+        listas = set()
+        for x in ast.walk(node):
+            cand = [x.iter] if isinstance(x, (ast.For, ast.comprehension)) else [x.value] if isinstance(x, ast.Subscript) else x.args if isinstance(x, ast.Call) and getattr(x.func, "id", "") in ("len", "reversed", "sorted") else []
+            for c in cand:
+                for y in ast.walk(c):
+                    if isinstance(y, ast.Name):
+                        listas.add(y.id)
+        res = [f for f in res if f["name"] != node.name]
+        res.append({"name": node.name, "params": [{"name": a.arg, "lista": a.arg in listas} for a in node.args.args]})
+    return res
+
+
+_TIPOS_ACORDE = {"mayor": [0, 4, 7], "menor": [0, 3, 7], "dis": [0, 3, 6]}
+_SALTOS = {"mayor": [2, 2, 1, 2, 2, 2], "menor": [2, 1, 2, 2, 1, 2]}
+_TIPO_GRADO = {"Mayor": "mayor", "Menor": "menor", "Disminuido": "dis"}
+
+
+def _receta(env, nombre, defecto):
+    v = env.get(nombre)
+    return v if isinstance(v, list) and v and all(isinstance(x, int) for x in v) else defecto
+
+
+def _propio(env, tonica, tipo):
+    """Módulo musical hecho con las funciones del estudiante: `escala(fundamental, tipo)` y `acorde(fundamental, tipo)`."""
+    info = {"escala": None, "acordes": None, "errorEscala": None, "errorAcorde": None}
+    nuevo = {}
+    base = [tonica + i for i in _ESCALAS[tipo][0]]
+    notas = base + [n + 12 for n in base] + [tonica + 24]
+    f = env.get("escala")
+    if callable(f):
+        try:
+            receta = _receta(env, "escala_" + tipo, _SALTOS[tipo])
+            baja, alta = f(tonica, receta), f(tonica + 12, receta)
+            if not _es_lista_de_notas(baja) or len(baja) < 7 or not _es_lista_de_notas(alta):
+                raise ValueError("no entregó una lista de 7 notas")
+            notas = list(baja[:7]) + list(alta[:7]) + [tonica + 24]
+            info["escala"] = nuevo["mi_escala"] = notas
+        except Exception as e:
+            info["errorEscala"] = str(e)
+    g = env.get("acorde")
+    grados = [x.replace("_dis", "°") for x in _ESCALAS[tipo][1]]
+
+    def mi_acorde(grado):
+        n = grado.replace("°", "").strip().lower() if isinstance(grado, str) else None
+        if n not in _GRADOS:
+            raise ValueError('El grado debe ser un número romano entre comillas, del "I" al "VII"')
+        i = _GRADOS.index(n)
+        t = _TIPO_GRADO[_ESCALAS[tipo][2][i]]
+        r = g(notas[i] - 12, _receta(env, "acorde_" + t, _TIPOS_ACORDE[t]))
+        if not _es_lista_de_notas(r):
+            raise ValueError("tu función acorde no entregó una lista de notas")
+        a = _Acorde(r)
+        a.nombre = grados[i]
+        return a
+
+    if callable(g):
+        try:
+            info["acordes"] = [list(mi_acorde(n)) for n in _GRADOS]
+            nuevo["mi_acorde"] = mi_acorde
+        except Exception as e:
+            info["errorAcorde"] = str(e)
+    return nuevo, info
+
+
+def run_llamada(source, expr, ayudas=True, extras=()):
+    """Usa una «máquina»: ejecuta el código (sin contar lo que suena) y luego evalúa la llamada `expr`."""
+    global _events, _cursor, _names, _aliases, _out
+    _events, _cursor, _out = [], 0.0, []
+    _names, _aliases = _collect_names(source) if _parsea(source) else ({}, set())
+    try:
+        env = _env(ayudas, extras)
+        exec(_compilar(source), env)
+        _events, _cursor = [], 0.0
+        value = eval(compile(expr, "<prueba>", "eval"), env)
+    except Exception as e:
+        return json.dumps({"ok": False, "nada": False, "value": None, "events": [], "error": {"type": type(e).__name__, "message": str(e)}})
+    return json.dumps({"ok": True, "nada": value is None, "value": _simple(value), "events": _events})
+
+
+def _parsea(source):
+    try:
+        ast.parse(source)
+        return True
+    except SyntaxError:
+        return False
+
+
 def _env(ayudas, extras):
     env = {"play": play, "playNote": play, "rest": rest,  # playNote: nombre antiguo, para proyectos ya guardados
            "print": _print, "__name__": "__student__"}
@@ -313,6 +418,15 @@ def _env(ayudas, extras):
         elif n.startswith("modulo:"):  # modulo:<tónica>:<mayor|menor>
             _m, tonica, tipo = n.split(":")
             env.update(_modulo(int(tonica), tipo))
+        elif n.startswith("biblio:"):  # el código de la celda «Mis funciones»: presta sus funciones, pero no suena
+            env["_recorrer"] = _recorrer
+            try:
+                exec(compile(n[7:], "<biblioteca>", "exec"), env)
+            except Exception as e:
+                raise RuntimeError("Hay un error en la celda «Mis funciones»: {}".format(e)) from None
+        elif n.startswith("propio:"):
+            _m, tonica, tipo = n.split(":")
+            env.update(_propio(env, int(tonica), tipo)[0])
     env["_recorrer"] = _recorrer
     return env
 
@@ -323,13 +437,20 @@ def run_student_code(source, ayudas=True, extras=()):
     global _events, _cursor, _names, _aliases, _out
     _events, _cursor, _out = [], 0.0, []
     _names, _aliases = _collect_names(source)
-    env = _env(ayudas, extras)
-    previas = dict(env)
     try:
+        env = _env(ayudas, extras)
+        _events, _cursor, _out = [], 0.0, []  # lo que haya sonado en «Mis funciones» no cuenta
+        previas = dict(env)
         exec(_compilar(source), env)
     except Exception as e:  # el mensaje se muestra al estudiante
         return json.dumps({"ok": False, "error": _error(e, "<celda>"), "events": _events, "totalBeats": _cursor, "output": "".join(_out)})
-    return json.dumps({"ok": True, "events": _events, "totalBeats": _cursor, "output": "".join(_out), "listas": _listas(env, previas)})
+    eventos, fin, propio = list(_events), _cursor, None
+    for n in extras:
+        if n.startswith("propio:"):
+            _m, tonica, tipo = n.split(":")
+            propio = _propio(env, int(tonica), tipo)[1]
+    return json.dumps({"ok": True, "events": eventos, "totalBeats": fin, "output": "".join(_out), "listas": _listas(env, previas),
+                       "funciones": _funciones(source, env), "propio": propio})
 
 
 def run_probe(source, expr, ayudas=True, extras=()):
@@ -337,8 +458,8 @@ def run_probe(source, expr, ayudas=True, extras=()):
     global _events, _cursor, _names, _aliases, _out
     _events, _cursor, _out = [], 0.0, []
     _names, _aliases = _collect_names(source)
-    env = _env(ayudas, extras)
     try:
+        env = _env(ayudas, extras)
         exec(_compilar(source), env)
         value = eval(compile(expr, "<prueba>", "eval"), env)
         return json.dumps({"ok": True, "value": value}, default=list)
