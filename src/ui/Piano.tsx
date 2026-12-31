@@ -1,3 +1,4 @@
+import { marcar } from '../course/pruebas'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { noteOff, noteOn } from '../engine/sequencer'
 import { MARK_FILL, type Sound } from '../project/types'
@@ -32,6 +33,7 @@ export function Piano({ playing, colorOf, sound = 'piano', keyboard = true }: Pr
   const press = useCallback((n: number) => {
     if (held.current.has(n)) return
     held.current.add(n)
+    marcar('piano')
     void noteOn(n, sound)
     setDown(new Set(held.current))
   }, [sound])

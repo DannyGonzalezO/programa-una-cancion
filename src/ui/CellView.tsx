@@ -1,3 +1,4 @@
+import { marcar } from '../course/pruebas'
 import { FULL, type Features } from '../course/features'
 import { useMemo } from 'react'
 import type { NoteEvent, RunError } from '../engine/types'
@@ -50,16 +51,16 @@ export function CellView({ cell, result, beat, active, showVars, playing, viz, u
         {features.deleteCell && <button className="cb" aria-label="Eliminar celda" onClick={onDelete}>×</button>}
       </div>
       <div className="toolbar">
-        {features.cellPlay && <button className={`btn ${playing ? 'on' : ''}`} onClick={onPlay}>{playing ? 'Detener celda' : 'Reproducir celda'}</button>}
+        {features.cellPlay && <button data-hl="play-celda" className={`btn ${playing ? 'on' : ''}`} onClick={onPlay}>{playing ? 'Detener celda' : 'Reproducir celda'}</button>}
         {features.labMode && <span className="seg" role="group" aria-label="Vista de la celda">
           <button className={`btn ${cell.view === 'editor' ? 'on' : ''}`} aria-pressed={cell.view === 'editor'} onClick={() => onChange({ view: 'editor' })}>Editor</button>
           <button className={`btn ${cell.view === 'lab' ? 'on' : ''}`} aria-pressed={cell.view === 'lab'} onClick={() => onChange({ view: 'lab' })}>Laboratorio</button>
         </span>}
-        {features.mute && <button className={`btn ${cell.muted ? 'on' : ''}`} aria-pressed={!!cell.muted} onClick={() => onChange({ muted: !cell.muted })}>{cell.muted ? 'Silenciada 🔇' : 'Silenciar'}</button>}
+        {features.mute && <button data-hl="mute" className={`btn ${cell.muted ? 'on' : ''}`} aria-pressed={!!cell.muted} onClick={() => { if (!cell.muted) marcar('silenciar'); onChange({ muted: !cell.muted }) }}>{cell.muted ? 'Silenciada 🔇' : 'Silenciar'}</button>}
         {drum && features.sound && <label>Kit <select className="sk" aria-label="Kit de la celda" value={cell.kit} onChange={(e) => onChange({ kit: e.target.value as Kit })}>{KITS.map((k) => <option key={k} value={k}>{KIT_LABEL[k]}</option>)}</select></label>}
         {!drum && (
           <>
-            {features.sound && <label>Sonido <select className="sk" aria-label="Sonido de la celda" value={cell.sound} onChange={(e) => onChange({ sound: e.target.value as Sound })}>{SOUNDS.filter((s) => features.sounds.includes(s)).map((s) => <option key={s} value={s}>{SOUND_LABEL[s]}</option>)}</select></label>}
+            {features.sound && <label>Sonido <select data-hl="sonido" className="sk" aria-label="Sonido de la celda" value={cell.sound} onChange={(e) => onChange({ sound: e.target.value as Sound })}>{SOUNDS.filter((s) => features.sounds.includes(s)).map((s) => <option key={s} value={s}>{SOUND_LABEL[s]}</option>)}</select></label>}
             {features.octaves && <><span>Octavas arriba <button className="btn sq" aria-label="Quitar una octava arriba" onClick={() => step('octUp', -1)}>−</button> {cell.octUp} <button className="btn sq" aria-label="Sumar una octava arriba" onClick={() => step('octUp', 1)}>+</button></span>
             <span>abajo <button className="btn sq" aria-label="Quitar una octava abajo" onClick={() => step('octDown', -1)}>−</button> {cell.octDown} <button className="btn sq" aria-label="Sumar una octava abajo" onClick={() => step('octDown', 1)}>+</button></span></>}
           </>

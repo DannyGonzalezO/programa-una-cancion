@@ -1,3 +1,4 @@
+import { marcar } from '../course/pruebas'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { drumHit } from '../engine/sequencer'
 import { DRUM_SOUNDS, MARK_FILL, type Kit } from '../project/types'
@@ -21,6 +22,7 @@ export function DrumPads({ playing, colorOf, kit = 'kit_rustico', keyboard = tru
   const timers = useRef<Record<number, number>>({})
 
   const hit = useCallback((pitch: number) => {
+    marcar('bateria')
     void drumHit(pitch, kit)
     setFlash((s) => new Set(s).add(pitch))
     window.clearTimeout(timers.current[pitch])

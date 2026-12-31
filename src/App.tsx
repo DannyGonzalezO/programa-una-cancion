@@ -1,3 +1,4 @@
+import { marcar, pasoActual, reiniciarPruebas } from './course/pruebas'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { runCode, runProbe, runVisualizer } from './engine/runner'
 import { play, preloadKit, preloadSound, setBpm, setLoop, startRecording, stop, stopRecording, update } from './engine/sequencer'
@@ -52,6 +53,8 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
     const [project, setProject] = useState<Project>(() => (lesson ? lesson.project() : loadProject()))
   const [step, setStep] = useState(0)
   const [reached, setReached] = useState(0)
+  useEffect(() => { reiniciarPruebas() }, [lesson?.n])
+  useEffect(() => { pasoActual(lesson?.n ?? 0, step) }, [lesson?.n, step])
   const [popup, setPopup] = useState(!!lesson)
   const [dudas, setDudas] = useState(false) // el estudiante dijo que tiene dudas: el robot repite el enunciado
   const [preguntando, setPreguntando] = useState(false) // ventana «¿tienes dudas o terminaste?»
@@ -195,6 +198,7 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
     }
     const tracks = tracksFor(m, projectRef.current, resultsRef.current)
     if (tracks.length === 0) return
+    marcar('sonar', m === 'all' ? 'todo' : 'celda')
     modeRef.current = m
     setMode(m)
     await play(tracks, projectRef.current.bpm, { onBeat: setBeat, onActive: setActive, onEnd: finish }, loop)
@@ -290,9 +294,9 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
       <div className="ttl">{lesson ? lesson.activity : 'Programa una canción — prototipo'}</div>
       <div className="toolbar">
         <button className="btn" onClick={onMenu}>← Menú</button>
-        <button className={`btn ${mode === 'all' ? 'on' : ''}`} onClick={() => void start('all')}>{mode === 'all' ? 'Detener todo' : 'Reproducir todo'}</button>
+        <button data-hl="play-todo" className={`btn ${mode === 'all' ? 'on' : ''}`} onClick={() => void start('all')}>{mode === 'all' ? 'Detener todo' : 'Reproducir todo'}</button>
         <button className="btn" onClick={finish}>Detener</button>
-        {features.loop && <button className={`btn ${loop ? 'on' : ''}`} aria-pressed={loop} onClick={toggleLoop}>Loop</button>}
+        {features.loop && <button data-hl="loop" className={`btn ${loop ? 'on' : ''}`} aria-pressed={loop} onClick={toggleLoop}>Loop</button>}
         {features.tempo && <label>Tempo <TempoInput bpm={project.bpm} onChange={(bpm) => setProject((p) => ({ ...p, bpm }))} /> bpm</label>}
         {features.compas && <label>Compás <select className="sk" aria-label="Compás" value={project.beatsPerBar ?? 4} onChange={(e) => setProject((p) => ({ ...p, beatsPerBar: Number(e.target.value) }))}>{COMPASES.map((n) => <option key={n} value={n}>{n}/4</option>)}</select></label>}
         {features.views && <span className="seg" role="group" aria-label="Vista">
@@ -355,7 +359,7 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
               {features.board && BOARDS.map((b) => <button key={b} className={`btn ${current!.board === b ? 'on' : ''}`} aria-pressed={current!.board === b} onClick={() => patchCell(current!.id, boardPatch(b))}>{BOARD_LABEL[b]}</button>)}
             </span>
             {features.guiaNotas && <>{' '}<NotesGuide /></>}
-            {' '}{features.sound && <label>Sonido <select className="sk" aria-label="Sonido del instrumento de abajo" value={current!.sound} onChange={(e) => patchCell(current!.id, { sound: e.target.value as Sound })}>{SOUNDS.filter((x) => features.sounds.includes(x)).map((x) => <option key={x} value={x}>{SOUND_LABEL[x]}</option>)}</select></label>}
+            {' '}{features.sound && <label>Sonido <select data-hl="sonido" className="sk" aria-label="Sonido del instrumento de abajo" value={current!.sound} onChange={(e) => patchCell(current!.id, { sound: e.target.value as Sound })}>{SOUNDS.filter((x) => features.sounds.includes(x)).map((x) => <option key={x} value={x}>{SOUND_LABEL[x]}</option>)}</select></label>}
             {current!.board === 'teclado'
               ? <Piano playing={soundingPitches} sound={current!.sound} />
               : <Fretboard kind={current!.board} sound={current!.sound} playing={soundingPitches} />}

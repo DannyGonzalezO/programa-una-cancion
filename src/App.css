@@ -234,3 +234,9 @@
 .hl-def{font-weight:700;text-decoration:underline;text-decoration-color:var(--pink);text-decoration-thickness:2px;text-underline-offset:3px}
 .hl-inst{font-weight:700}
 .hl-code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;background:var(--field);border:1px solid var(--edge);padding:0 4px}
+/* Destacar botones y elementos que el robot presenta o pide probar */
+.hl-pulse{position:relative;z-index:52;outline:3px solid var(--pink);outline-offset:2px;animation:hlp .9s ease-in-out infinite alternate}
+@keyframes hlp{from{outline-color:var(--pink);outline-offset:2px}to{outline-color:#fff;outline-offset:5px}}
+@media (prefers-reduced-motion:reduce){.hl-pulse{animation:none}}
+.lesson-try{background:#fff;border:1px solid var(--edge);padding:6px 8px;margin:6px 0 0}
+.lesson-try.warn{background:var(--yellow,#FFB600);font-weight:700}

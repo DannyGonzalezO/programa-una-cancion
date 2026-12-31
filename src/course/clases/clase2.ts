@@ -51,12 +51,14 @@ export const CLASE2: Lesson = {
     },
     {
       title: 'Canción sin ritmo',
+      probar: ['todo'],
       robotGif: 'cabeza.gif',
       text: 'Esta es la canción que Bingo tiene que acompañar. [[Es una melodía de 4 compases, que equivalen a 16 tiempos]].\n**Apriétale a "Reproducir todo" y escúchala: le falta la batería.**',
       focus: 'reproducir',
     },
     {
       title: 'La batería de Bingo',
+      probar: ['bateria'],
       robotGif: 'boombox.gif',
       text: 'Esta es su batería, pero en versión virtual. [[Cada tambor tiene un número: el bombo es el 0, la caja es el 2 y el hi-hat es el 4.]]\n**Prueba sus sonidos con el mouse o con el teclado del computador.**',
       focus: 'instrumento',
@@ -64,6 +66,7 @@ export const CLASE2: Lesson = {
     },
     {
       title: 'Ejemplo de beat',
+      probar: ['todo'],
       robotGif: 'mirando.gif',
       text: 'Acá llamaremos **beat** a un [[patrón de sonidos rítmicos que se repite]]. Este tiene 8 sonidos de 0.5 tiempos: en total son 4 tiempos, o sea, un compás (¡mientras estemos en 4/4!).\nPrimero van tres variables con el nombre de cada tambor utilizado, y después los sonidos, de arriba hacia abajo. Escúchalo con "Reproducir todo".',
       focus: 'codigo',
@@ -101,6 +104,7 @@ export const CLASE2: Lesson = {
     },
     {
       title: 'El ciclo for',
+      probar: ['sonar'],
       robotGif: 'cabeza.gif',
       text: '[[BZZzT- ouch!]] `mE Acaban de cargar... información.... computacional......`\n¡For! For... for... El **ciclo "for"** es una forma de decirle al computador "repite esto N veces". Por ejemplo, la línea `for i in range(2):` significa "haz lo que sigue 2 veces".\n[[Todo lo que está debajo del for es lo que se repite]]. Aquí está el beat de ejemplo repetido 2 veces con un for: reprodúcelo. ¡Se ve un poco mejor!',
       focus: 'codigo',
@@ -115,6 +119,7 @@ export const CLASE2: Lesson = {
     },
     {
       title: 'Break',
+      probar: ['sonar'],
       robotGif: 'boombox.gif',
       text: 'La banda de Bingo ensayó la canción, pero sus compañeros no quedaron conformes, lo encontraron muy repetitivo...\n¡Necesita un break! **Un break** [[es un compás distinto que aparece después de repetir el patrón]], como un fill de batería. Aquí [[el patrón se repite 3 compases y el break es el cuarto]]: 4 compases, justo lo que dura la melodía.\nEn código, [[el break se escribe después del for y sin sangría]]. Es decir queda fuera del ciclo, así [[suena una sola vez, cuando lo que se repite dentro del `for` termina]].',
       focus: 'codigo',

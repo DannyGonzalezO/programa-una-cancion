@@ -34,6 +34,7 @@ export const CLASE3: Lesson = {
     },
     {
       title: 'Paralelismo',
+      probar: ['celda', 'todo'],
       robotGif: 'cabeza.gif',
       text: '[[BzzzzzTTT --- aGH! mI CABeZA! -----]] `nueva... información computacional.....`\nA la ejecución de procesos paralelos e independientes, es decir, que se van ejecutando al mismo tiempo sin depender entre ellos, en la computación se le llama **"paralelismo"**.\nEn el caso de este mundo virtual, [[tenemos celdas]]. Hasta ahora habíamos trabajado solamente con una a la vez, lo que nos permitió hacer melodías y ritmos, pero en realidad, [[se pueden escribir varias por separado, y sonar sincronizadas al mismo tiempo.]]\nEn este ejemplo rítmico, una celda toca solo el hi-hat y la otra solo el bombo. Cada celda puedes pensarla como una pata de Bingo.\n[[Reproduce cada una por separado con "Reproducir celda" y luego las dos juntas con "Reproducir todo", arriba.]]',
       focus: 'reproducir',
@@ -59,6 +60,7 @@ export const CLASE3: Lesson = {
     },
     {
       title: 'Ritmo y melodía',
+      probar: ['todo'],
       robotGif: 'boombox.gif',
       text: 'Si antes usamos celdas para hacer melodías, y también para hacer ritmos, entonces ahora [[podríamos tener ritmos y melodías al mismo tiempo con paralelismo]]. Cada una está en [[pestañas separadas]], **"Melodía"** con una celda de piano, y **"Ritmo"** con una celda de batería.\n[[Reproduce todo y escucha cómo se acompañan.]]',
       unlock: { tabs: ['ritmo', 'melodia'] },

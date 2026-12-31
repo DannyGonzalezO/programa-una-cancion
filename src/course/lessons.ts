@@ -53,6 +53,7 @@ export const LESSONS: Record<number, Lesson> = {
       },
       {
         title: '¡Piano!',
+        probar: ['piano'],
         robotGif: 'mirando.gif',
         text: 'Ya me caes bien. Te mostraré algo que tenía oculto... **¡Un piano virtual!** Lamentablemente yo no puedo tocarlo, pero tú seguro que sí. [[Prueba tocarlo con el mouse o con el teclado del computador. Cada tecla tiene un número asociado a su nota, y con las flechas ↑ ↓ cambias de octava.]]',
         unlock: { instrument: true },
@@ -60,6 +61,7 @@ export const LESSONS: Record<number, Lesson> = {
       },
       {
         title: 'Reproducir la celda',
+        probar: ['celda'],
         robotGif: 'cabeza.gif',
         text: 'Ya quiero escuchar algo. Aprieta **"Reproducir celda"** y [[escuchemos cómo suena esa línea de código]].',
         unlock: { cellPlay: true },
@@ -75,6 +77,7 @@ export const LESSONS: Record<number, Lesson> = {
       },
       {
         title: 'Los tonos pueden ser números',
+        probar: ['sonar'],
         robotGif: 'mirando.gif',
         text: 'Interesante... Si los tonos son números, **¡entonces se pueden sumar y restar!** [[Cada número sube una tecla del piano: el 60 es un do, el 61 es la tecla de al lado, el 62 es un re...]]\n[[En vez de escribir 64, puedes escribir 60 + 4, y suena igual. Fíjate en este ejemplo y reprodúcelo.]]',
         focus: 'codigo',
@@ -90,6 +93,7 @@ export const LESSONS: Record<number, Lesson> = {
       },
       {
         title: 'Una melodía',
+        probar: ['sonar'],
         robotGif: 'caminando.gif',
         text: 'Si escribes varias líneas `play`, sonarán [[una después de la otra, de arriba hacia abajo en orden, una por una]]. O sea, con eso puedes armar **una melodía**.\nDéjame mostrarte un ejemplo...',
         focus: 'codigo',
@@ -103,6 +107,7 @@ export const LESSONS: Record<number, Lesson> = {
       },
       {
         title: 'Las variables',
+        probar: ['sonar'],
         robotGif: 'caminando.gif',
         unlock: { guiaNotas: true },
         text: 'Escribir tantos números para tocar sonidos puede ser difícil de comunicar o recordar. Puede ser conveniente [[nombrar]] esos sonidos.\nEn música, a esos nombres les llamamos [[notas]]: do, re, mi... O también C, D, E... depende de la nomenclatura que les sea más familiar.\nEn la computación, se utilizan **variables**. Con las variables puedes nombrar cualquier cosa como quieras.\nEn este ejemplo, "mi" es definido como el número 64, así, cuando escribo `play(mi, 1)` va a ser [[lo mismo]] que `play(64, 1)`.',
@@ -111,6 +116,7 @@ export const LESSONS: Record<number, Lesson> = {
       },
       {
         title: 'Variables en secuencia',
+        probar: ['sonar'],
         robotGif: 'mirando.gif',
         text: 'Y [[puedo escribir tantas variables como quiera]], vean cómo queda mi melodía al usar variables.\nEn este ejemplo, el número que sigue al nombre de cada nota (el 4) corresponde a **la octava** de la nota. Puede ser mucha información, si tienes duda, [[¡levanta la mano!]]',
         focus: 'codigo',

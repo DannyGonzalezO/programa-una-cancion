@@ -5,6 +5,7 @@ import type { LessonStep, TaskCtx } from '../course/kit'
 import { blip } from '../engine/voice'
 import { Robot } from './Robot'
 import { parseRich, renderRich } from './rich'
+import { faltan, PRUEBA_HECHO, PRUEBA_SELECTOR, PRUEBA_TEXTO, usePruebas } from '../course/pruebas'
 import { ACOMPANANTES } from '../course/robot'
 
 const CHAR_MS = 20 // velocidad con que aparece el texto
@@ -42,6 +43,15 @@ const SELECTOR: Record<Focus, string> = {
   reproducir: '.toolbar',
   nombre: '.ttl',
   'celda-barra': '.cell .toolbar',
+}
+
+/** Qué se destaca (con un contorno que pulsa) cuando un paso desbloquea cada función. */
+const UNLOCK_SELECTOR: Partial<Record<keyof Features, string>> = {
+  loop: '[data-hl="loop"]',
+  guiaNotas: '[data-hl="guia"]',
+  sound: '[data-hl="sonido"]',
+  mute: '[data-hl="mute"]',
+  lineCount: '.line-count',
 }
 
 /** Oscurece todo menos la parte destacada, que sigue usable. */
@@ -93,13 +103,29 @@ export function LessonPopup({ lesson, step, onStep, onClose, voice, ctx, dudas, 
   const rich = useMemo(() => parseRich(spoken), [spoken])
   const tw = useTypewriter(rich.plain, voice)
   const last = step === total - 1
+  usePruebas()
+  const pendientes = faltan(lesson.n, step, s.probar)
+  const [avisado, setAvisado] = useState(false) // ya se le avisó que no ha hecho la prueba
+  useEffect(() => { setAvisado(false) }, [step])
   const go = (d: number) => {
     const n = step + d
     if (n < 0) return
+    if (d > 0 && pendientes.length > 0 && !avisado) { setAvisado(true); return } // primero se avisa; si insiste, sigue
     if (n >= total) { onClose(); return }
     if (d > 0 && s.task) { onWork(); return } // en una actividad, «siguiente» significa «a trabajar»
     onStep(n)
   }
+  // destacar lo que se desbloquea y lo que hay que probar
+  const sels = [
+    ...(s.unlock ? (Object.keys(s.unlock) as (keyof Features)[]).filter((k) => s.unlock![k] && UNLOCK_SELECTOR[k]).map((k) => UNLOCK_SELECTOR[k]!) : []),
+    ...pendientes.map((p) => PRUEBA_SELECTOR[p]),
+  ].join(',')
+  useEffect(() => {
+    if (!sels) return
+    const els = Array.from(document.querySelectorAll(sels))
+    els.forEach((e) => e.classList.add('hl-pulse'))
+    return () => els.forEach((e) => e.classList.remove('hl-pulse'))
+  }, [sels, step])
   useEffect(() => {
     const kd = (e: KeyboardEvent) => {
       const t = e.target
@@ -134,6 +160,9 @@ export function LessonPopup({ lesson, step, onStep, onClose, voice, ctx, dudas, 
               <p className={`lesson-task ${t.ok ? 'ok' : ''}`} role="status">{t.ok ? '✔ ¡Lo lograste!' : `🎯 Actividad: ${t.goal}`}</p>
               {!t.ok && t.hint && <p className="lesson-hint" role="status">💡 {t.hint}</p>}
             </>) })()}
+            {s.probar && s.probar.length > 0 && tw.done && (pendientes.length === 0
+              ? <p className="lesson-task ok" role="status">✔ ¡Lo probaste!</p>
+              : <p className={`lesson-try ${avisado ? 'warn' : ''}`} role="status">{avisado ? '⚠ Todavía no has ' : '👉 Prueba: '}{avisado ? pendientes.map((x) => PRUEBA_HECHO[x]).join(' ni ') : pendientes.map((x) => PRUEBA_TEXTO[x]).join(' y ')}{avisado ? '. Hazlo antes de seguir, o presiona ▶ otra vez para continuar igual.' : '.'}</p>)}
             {tw.done && unlocked.length > 0 && <p className="lesson-unlock" role="status">🔓 Desbloqueaste: {unlocked.join(', ')}.</p>}
           </div>
         </div>

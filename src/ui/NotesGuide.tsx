@@ -7,7 +7,7 @@ export function NotesGuide() {
   const [open, setOpen] = useState(false)
   return (
     <>
-      <button className="btn" aria-label="Guía de notas" title="Guía de notas" onClick={() => setOpen(true)}>🔍 Guía de notas</button>
+      <button data-hl="guia" className="btn" aria-label="Guía de notas" title="Guía de notas" onClick={() => setOpen(true)}>🔍 Guía de notas</button>
       {open && (
         <div className="dialog-backdrop" onClick={() => setOpen(false)}>
           <section className="win dialog" role="dialog" aria-label="Guía de notas" onClick={(e) => e.stopPropagation()}>
