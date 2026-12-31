@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { EDITOR_CODE } from '../course/guion-edits'
-import { ACCESS_CODE, type Settings } from '../settings'
+import { ACCESS_CODE, DRAFT_CODE, type Settings } from '../settings'
 import { CODE_FONTS, UI_FONTS } from '../fonts'
 import { deviceLatencyMs } from '../engine/sequencer'
 
@@ -16,6 +16,7 @@ export function SettingsDialog({ settings, onChange, onClose }: Props) {
   const tryCode = (value: string) => {
     setCode(value)
     if (value.trim().toLowerCase() === ACCESS_CODE) onChange({ unlocked: true })
+    if (value.trim().toLowerCase() === DRAFT_CODE) onChange({ borrador: true })
     if (value.trim().toLowerCase() === EDITOR_CODE) onChange({ guionEditor: true })
   }
   return (
@@ -34,6 +35,7 @@ export function SettingsDialog({ settings, onChange, onClose }: Props) {
           <div className="gb">
             <label htmlFor="codigo">Código de acceso</label>
             <input id="codigo" className="sk code-input" type="text" value={code} onChange={(e) => tryCode(e.target.value)} placeholder="Escribe un código" autoComplete="off" />
+            {settings.borrador && <span><b>Desbloqueado: clases en borrador (Clase 4).</b>{' '}<button className="btn small" onClick={() => { setCode(''); onChange({ borrador: false }) }}>Volver a bloquear</button></span>}
             {settings.guionEditor && <b>Desbloqueado: en el menú de inicio aparece «Editor del guion».</b>}
             {settings.unlocked && <b>Desbloqueado: el Laboratorio ahora incluye el visualizador de apoyo (escalas, modos y círculo de quintas).</b>}
           </div>

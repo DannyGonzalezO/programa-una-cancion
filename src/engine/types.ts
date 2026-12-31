@@ -4,7 +4,11 @@ export interface NoteEvent {
   duration: number
   line: number // línea del código que lo generó (1-based)
   name: string | null // variable usada como nota, si la hay
+  src?: { list: string; index: number }[] // de qué elemento de qué lista salió
 }
+
+/** Una lista creada por el código, con sus valores al terminar. */
+export interface Lista { name: string; values: unknown[] }
 
 export interface RunError {
   type: string
@@ -17,6 +21,7 @@ export interface RunResult {
   events: NoteEvent[]
   totalBeats: number
   output?: string // lo que el código imprimió con print
+  listas?: Lista[]
   error?: RunError
 }
 

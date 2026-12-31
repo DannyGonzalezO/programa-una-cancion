@@ -1,13 +1,13 @@
 import { useState } from 'react'
-import { LESSONS } from '../course/lessons'
+import { BORRADORES, LESSONS } from '../course/lessons'
 import { countChanges, exportEdits, identity, isChanged, loadEdits, prune, saveEdits, sig, type Entry, type GuionEdits } from '../course/guion-edits'
 import { Robot } from './Robot'
 import { Rich } from './rich'
 import { ACOMPANANTES, NOMBRES_GIF, ROBOT_GIFS } from '../course/robot'
 
 /** Editor del guion del robot: navega por las clases, edita, agrega, borra y reordena pasos, y exporta los cambios con sugerencias. */
-export function GuionEditor({ onBack }: { onBack: () => void }) {
-  const clases = Object.keys(LESSONS).map(Number)
+export function GuionEditor({ onBack, borrador }: { onBack: () => void; borrador: boolean }) {
+  const clases = Object.keys(LESSONS).map(Number).filter((c) => borrador || !BORRADORES.includes(c))
   const [tab, setTab] = useState<'pasos' | 'sugerencias'>('pasos')
   const [n, setN] = useState(clases[0])
   const [i, setI] = useState(0)

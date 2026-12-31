@@ -11,10 +11,11 @@ interface Props {
   onClase: (n: number) => void
   onLibre: () => void
   onSettings: () => void
+  borradores: number[] // clases en borrador que están desbloqueadas
   onEditor?: () => void // solo con la clave del editor del guion
 }
 
-export function StartMenu({ onClase, onLibre, onSettings, onEditor }: Props) {
+export function StartMenu({ onClase, onLibre, onSettings, onEditor, borradores }: Props) {
   return (
     <div className="win menu">
       <div className="ttl">Programa una canción</div>
@@ -22,7 +23,7 @@ export function StartMenu({ onClase, onLibre, onSettings, onEditor }: Props) {
         <h1>PROGRAMA UNA CANCIÓN</h1>
         <nav className="menu-list" aria-label="Menú de inicio">
           {CLASES.map((c, i) => (
-            <button key={c} className="btn menu-btn" onClick={() => onClase(i + 1)}>{c}</button>
+            <button key={c} className="btn menu-btn" onClick={() => onClase(i + 1)}>{c}{borradores.includes(i + 1) ? ' (borrador)' : ''}</button>
           ))}
           <button className="btn on menu-btn menu-free" onClick={onLibre}>Modo Libre</button>
           {onEditor && <button className="btn menu-btn" onClick={onEditor}>Editor del guion</button>}

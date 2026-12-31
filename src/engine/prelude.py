@@ -40,6 +40,91 @@ def _collect_names(source):
     return names, aliases
 
 
+# --- De qué elemento de qué lista salió cada nota (para mostrar la lista «en vivo») ---
+_srcs = {}   # línea -> [("sub", lista, índice compilado) | ("var", variable del for)]
+_iter = {}   # variable del for -> (lista, posición actual)
+_MAX_VUELTAS = 5000
+_PUROS = (ast.Constant, ast.Name, ast.BinOp, ast.UnaryOp, ast.operator, ast.unaryop, ast.expr_context)
+
+
+def _collect_srcs(tree):
+    out = {}
+    for node in ast.walk(tree):
+        if not (isinstance(node, ast.Call) and getattr(node.func, "id", "") in ("play", "playNote")):
+            continue
+        specs = []
+        for arg in node.args[:2]:
+            for sub in ast.walk(arg):
+                if isinstance(sub, ast.Subscript) and isinstance(sub.value, ast.Name) and all(isinstance(x, _PUROS) for x in ast.walk(sub.slice)):
+                    specs.append(("sub", sub.value.id, compile(ast.Expression(sub.slice), "<indice>", "eval")))
+                elif isinstance(sub, ast.Name):
+                    specs.append(("var", sub.id, None))
+        out[node.lineno] = specs
+    return out
+
+
+def _recorrer(variable, nombre, valores):
+    """`for x in lista` pasa por aquí: anota en qué posición va y corta los ciclos que no terminan."""
+    if not isinstance(valores, (list, tuple)):
+        return valores
+
+    def pasos():
+        for i, v in enumerate(valores):
+            if i >= _MAX_VUELTAS:
+                raise RuntimeError("Este for no termina nunca: ¿estás agregando elementos a la misma lista que recorres?")
+            _iter[variable] = (nombre, i)
+            yield v
+    return pasos()
+
+
+class _AnotarFor(ast.NodeTransformer):
+    def visit_For(self, node):
+        self.generic_visit(node)
+        if isinstance(node.target, ast.Name) and isinstance(node.iter, ast.Name):
+            it = node.iter
+            call = ast.Call(func=ast.Name("_recorrer", ast.Load()), args=[ast.Constant(node.target.id), ast.Constant(it.id), it], keywords=[])
+            node.iter = ast.fix_missing_locations(ast.copy_location(call, it))
+        return node
+
+
+def _compilar(source):
+    """Compila el código del estudiante, anotando los for sobre listas."""
+    global _srcs, _iter
+    _srcs, _iter = {}, {}
+    tree = ast.parse(source, "<celda>")
+    _srcs = _collect_srcs(tree)
+    return compile(_AnotarFor().visit(tree), "<celda>", "exec")
+
+
+def _origen(frame, line):
+    res = []
+    for tipo, nombre, idx in _srcs.get(line, ()):
+        if tipo == "var":
+            if nombre in _iter:
+                res.append(_iter[nombre])
+            continue
+        try:
+            i = eval(idx, frame.f_globals, frame.f_locals)
+            lista = frame.f_locals.get(nombre, frame.f_globals.get(nombre))
+            if isinstance(i, int) and isinstance(lista, (list, tuple)):
+                res.append((nombre, i % len(lista)))
+        except Exception:
+            pass  # es solo para mostrar: nunca debe impedir que suene
+    return [{"list": n, "index": i} for n, i in dict.fromkeys(res)]
+
+
+def _simple(v, nivel=0):
+    if isinstance(v, (list, tuple)) and nivel < 2:
+        return [_simple(x, nivel + 1) for x in list(v)[:64]]
+    return v if isinstance(v, (int, float, str)) else repr(v)[:40]
+
+
+def _listas(env, previas):
+    """Las listas que creó el estudiante, con sus valores finales."""
+    return [{"name": n, "values": _simple(v)} for n, v in env.items()
+            if isinstance(v, list) and not n.startswith("_") and previas.get(n) is not v]
+
+
 def _resolve_name(frame, arg_name, value):
     """Si la nota viene de una variable de bucle/parámetro (p. ej. `for acorde in [Am, F]`),
     busca la variable "de verdad" que guarda ese mismo valor (Am, F...). Si no hay, usa el nombre tal cual."""
@@ -68,9 +153,12 @@ def play(note, duration=1):
     frame = sys._getframe(1)
     line = frame.f_lineno
     arg_name = _names.get(line)
+    if len(_events) >= _MAX_VUELTAS:
+        raise RuntimeError("Son demasiadas notas: revisa si algún ciclo se repite más de lo que querías")
     _events.append({
         "pitches": pitches, "start": _cursor, "duration": duration,
-        "line": line, "name": _resolve_name(frame, arg_name, note) if arg_name else None,
+        "line": line, "name": _resolve_name(frame, arg_name, note) if arg_name else getattr(note, "nombre", None),
+        "src": _origen(frame, line),
     })
     _cursor += duration
 
@@ -164,6 +252,30 @@ def guia_de_acordes(tonica, tipo_escala="mayor"):
     return escala
 
 
+class _Acorde(list):
+    nombre = None
+
+
+_GRADOS = ["i", "ii", "iii", "iv", "v", "vi", "vii"]
+
+
+def _modulo(tonica, tipo_escala):
+    """Módulo musical: `escala` (15 notas, dos octavas) y `acorde("IV")` en la tonalidad elegida en el panel."""
+    tipo, (_, grados, _c), base = _escala_de(tonica, tipo_escala)
+    escala = [n + 12 * o for o in range(2) for n in base] + [base[0] + 24]
+
+    def acorde(grado):
+        g = grado.replace("°", "").strip().lower() if isinstance(grado, str) else None
+        if g not in _GRADOS:
+            raise ValueError('El grado debe ser un número romano entre comillas, del "I" al "VII"')
+        i = _GRADOS.index(g)
+        a = _Acorde(escala[i + k] - 12 for k in (0, 2, 4))  # una octava bajo la melodía
+        a.nombre = grados[i].replace("_dis", "°")
+        return a
+
+    return {"escala": escala, "acorde": acorde}
+
+
 _EXTRAS = {"crear_modulo_musical": crear_modulo_musical, "guia_de_acordes": guia_de_acordes}
 
 # --- Visualizador: marcas de color sobre el instrumento ---
@@ -198,6 +310,10 @@ def _env(ayudas, extras):
     for n in extras:
         if n in _EXTRAS:
             env[n] = _EXTRAS[n]
+        elif n.startswith("modulo:"):  # modulo:<tónica>:<mayor|menor>
+            _m, tonica, tipo = n.split(":")
+            env.update(_modulo(int(tonica), tipo))
+    env["_recorrer"] = _recorrer
     return env
 
 
@@ -208,11 +324,12 @@ def run_student_code(source, ayudas=True, extras=()):
     _events, _cursor, _out = [], 0.0, []
     _names, _aliases = _collect_names(source)
     env = _env(ayudas, extras)
+    previas = dict(env)
     try:
-        exec(compile(source, "<celda>", "exec"), env)
+        exec(_compilar(source), env)
     except Exception as e:  # el mensaje se muestra al estudiante
         return json.dumps({"ok": False, "error": _error(e, "<celda>"), "events": _events, "totalBeats": _cursor, "output": "".join(_out)})
-    return json.dumps({"ok": True, "events": _events, "totalBeats": _cursor, "output": "".join(_out)})
+    return json.dumps({"ok": True, "events": _events, "totalBeats": _cursor, "output": "".join(_out), "listas": _listas(env, previas)})
 
 
 def run_probe(source, expr, ayudas=True, extras=()):
@@ -222,7 +339,7 @@ def run_probe(source, expr, ayudas=True, extras=()):
     _names, _aliases = _collect_names(source)
     env = _env(ayudas, extras)
     try:
-        exec(compile(source, "<celda>", "exec"), env)
+        exec(_compilar(source), env)
         value = eval(compile(expr, "<prueba>", "eval"), env)
         return json.dumps({"ok": True, "value": value}, default=list)
     except Exception as e:

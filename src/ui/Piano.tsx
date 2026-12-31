@@ -19,10 +19,12 @@ interface Props {
   playing: number[] // notas que suenan en la reproducción (para resaltarlas)
   colorOf?: (pitch: number) => string | null // marca de color del visualizador
   sound?: Sound // timbre con el que suena
+  onNote?: (pitch: number) => void // avisa cada nota que toca el estudiante
+  saltos?: number[] // escala que se está armando: se dibuja el salto entre cada nota y la siguiente
   keyboard?: boolean // si responde al teclado del computador (solo un instrumento a la vez)
 }
 
-export function Piano({ playing, colorOf, sound = 'piano', keyboard = true }: Props) {
+export function Piano({ playing, colorOf, sound = 'piano', keyboard = true, onNote, saltos }: Props) {
   const [down, setDown] = useState<Set<number>>(new Set())
   const [shift, setShift] = useState(0) // octavas respecto del Do central
   const FIRST = FIRST0 + 12 * shift
@@ -30,10 +32,14 @@ export function Piano({ playing, colorOf, sound = 'piano', keyboard = true }: Pr
   const heldKeys = useRef<Map<string, number>>(new Map()) // tecla física → nota que inició (para soltar bien aunque cambie la octava)
   const held = useRef<Set<number>>(new Set())
 
+  const avisa = useRef(onNote)
+  avisa.current = onNote
+
   const press = useCallback((n: number) => {
     if (held.current.has(n)) return
     held.current.add(n)
     marcar('piano')
+    avisa.current?.(n)
     void noteOn(n, sound)
     setDown(new Set(held.current))
   }, [sound])
@@ -83,6 +89,10 @@ export function Piano({ playing, colorOf, sound = 'piano', keyboard = true }: Pr
     onPointerCancel: () => release(n),
   })
 
+  const centro = (n: number) => (WHITE_PCS.includes(n % 12) ? (idx(n) + 0.5) * w : (idx(n - 1) + 1) * w)
+  const visible = (n: number) => n >= FIRST && n <= LAST
+  const arcos = (saltos ?? []).slice(1).map((b, i) => ({ a: saltos![i], b })).filter(({ a, b }) => a !== b && visible(a) && visible(b))
+
   const cls = (n: number) => `pkey ${down.has(n) ? 'down' : ''} ${playing.includes(n) ? 'sounding' : ''} ${colorOf?.(n) ? 'marked' : ''}`
   const mark = (n: number, black: boolean) => {
     const c = colorOf?.(n)
@@ -99,6 +109,12 @@ export function Piano({ playing, colorOf, sound = 'piano', keyboard = true }: Pr
       <span aria-live="polite">Notas {FIRST} a {LAST} (flechas ↑ ↓){shift !== 0 ? ` (${shift > 0 ? '+' : ''}${shift})` : ''}</span>
       <button className="btn small" aria-label="Subir una octava" disabled={shift >= MAX_SHIFT} onClick={() => move(1)}>Octava ▶</button>
     </div>
+    {saltos && <div className="saltos" role="img" aria-label={`Saltos de la escala: ${arcos.map(({ a, b }) => b - a === 1 ? 'medio tono' : b - a === 2 ? 'tono' : `${b - a} teclas`).join(', ') || 'ninguno todavía'}`}>
+      {arcos.map(({ a, b }, i) => {
+        const x = Math.min(centro(a), centro(b)), d = b - a
+        return <div key={i} className={`salto ${d === 1 ? 'medio' : d === 2 ? '' : 'raro'}`} style={{ left: `${x}%`, width: `${Math.abs(centro(b) - centro(a))}%` }}><span>{d === 1 ? '½T' : d === 2 ? 'T' : `${d > 0 ? '+' : ''}${d}`}</span></div>
+      })}
+    </div>}
     <div className="piano" role="group" aria-label="Piano interactivo (clic o teclado del computador)">
       {whites.map((n) => (
         <div key={n} className={`${cls(n)} white`} style={{ left: `${idx(n) * w}%`, width: `${w}%`, ...mark(n, false) }} {...keyProps(n)}>{label(n)}</div>

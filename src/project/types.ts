@@ -24,10 +24,15 @@ export interface Cell {
   kit: Kit // kit de batería (solo Ritmo)
   board: Board // instrumento visible en el Laboratorio
   viz: string // script del visualizador (Python): qué notas se resaltan en el instrumento
+  oculta?: boolean // suena, pero no se muestra (acordes de fondo de una actividad)
   muted?: boolean // silenciada: no suena en «Reproducir todo»
 }
 
+/** Tonalidad elegida en el módulo musical (tónica: 0 = Do … 11 = Si). */
+export interface Modulo { tonica: number; tipo: 'mayor' | 'menor' }
+
 export interface Project {
+  modulo?: Modulo
   cells: Cell[]
   bpm: number
   beatsPerBar?: number // pulsos por compás (4 = 4/4); sin valor, 4

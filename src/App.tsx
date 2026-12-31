@@ -9,14 +9,14 @@ import { useSettings, type Settings } from './settings'
 import { applyFonts } from './fonts'
 import { useOffline, type OfflineState } from './offline'
 import { loadProject, newCell, saveProject } from './project/store'
-import { BOARDS, BOARD_LABEL, GROUPS, GROUP_COLOR, GROUP_LABEL, SOUNDS, SOUND_LABEL, KITS, KIT_LABEL, boardPatch, type Kit, type Sound, instrumentOf, type Cell, type Group, type Project } from './project/types'
+import { BOARDS, BOARD_LABEL, GROUPS, GROUP_COLOR, GROUP_LABEL, SOUNDS, SOUND_LABEL, KITS, KIT_LABEL, boardPatch, type Kit, type Sound, instrumentOf, type Cell, type Group, type Modulo, type Project } from './project/types'
 import { ArrangementView } from './ui/ArrangementView'
 import { CellView, type CellResult } from './ui/CellView'
 import type { VizState } from './ui/LabView'
 import type { RecState } from './ui/RecordingPanel'
 import { ClaseEnProceso, StartMenu } from './ui/StartMenu'
 import { FULL, type Features } from './course/features'
-import { LESSONS, extrasAt, featuresAt, type Lesson, type LessonStep } from './course/lessons'
+import { BORRADORES, LESSONS, extrasAt, featuresAt, type Lesson, type LessonStep } from './course/lessons'
 import type { TaskCtx } from './course/kit'
 import { LessonPopup, PreguntaDialog, RobotCorner } from './ui/Lesson'
 import { SettingsDialog } from './ui/SettingsDialog'
@@ -27,6 +27,8 @@ import { withEdits } from './course/guion-edits'
 import { DrumPads } from './ui/DrumPads'
 import { Fretboard } from './ui/Fretboard'
 import { Piano } from './ui/Piano'
+import { EscalaViva, ListaViva, ModuloMusical, PanelImprovisar, type Improv } from './ui/Herramientas'
+import { LA_MENOR, notasDelModulo } from './course/escalas'
 import './App.css'
 
 function OfflineChip({ state, retry }: { state: OfflineState; retry: () => void }) {
@@ -60,18 +62,21 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
   const [preguntando, setPreguntando] = useState(false) // ventana «¿tienes dudas o terminaste?»
   const [trabajando, setTrabajando] = useState(false) // el alumno está haciendo una actividad y el robot espera
   const features: Features = lesson ? featuresAt(lesson, reached) : FULL
-  const runOpts = { ayudas: lesson?.ayudas !== false, extras: lesson ? extrasAt(lesson, reached) : [] }
+  const herramienta = lesson?.steps[step].herramienta
+  const modulo: Modulo = herramienta === 'grados' ? { tonica: 0, tipo: 'mayor' } : project.modulo ?? { tonica: 0, tipo: 'mayor' }
+  const runOpts = { ayudas: lesson?.ayudas !== false, extras: (lesson ? extrasAt(lesson, reached) : []).map((e) => (e === 'modulo' ? `modulo:${modulo.tonica > 5 ? 48 + modulo.tonica : 60 + modulo.tonica}:${modulo.tipo}` : e)) }
   const optsKey = JSON.stringify(runOpts)
   const optsRef = useRef(runOpts)
   optsRef.current = runOpts
   const [groupSel, setGroup] = useState<Group>(lesson?.base.tabs[0] ?? 'melodia')
   const group: Group = features.tabs.includes(groupSel) ? groupSel : features.tabs[0]
   const snaps = useRef<Record<number, Record<string, string>>>({}) // código de cada celda tal como quedó al salir de cada paso
+  const snapCells = useRef<Record<number, Cell[]>>({}) // las celdas completas, por si otro paso las reemplazó
   /** Celdas y código que pone un paso al llegar a él por primera vez. */
   const applyStep = (p: Project, s: LessonStep): Project => {
     let cells = p.cells
     if (s.cells) {
-      const made = s.cells.map((c, i) => newCell(c.group, i + 1, { title: c.title, code: c.code, ...(c.sound ? { sound: c.sound } : {}), ...(c.kit ? { kit: c.kit } : {}) }))
+      const made = s.cells.map((c, i) => newCell(c.group, i + 1, { title: c.title, code: c.code, ...(c.sound ? { sound: c.sound } : {}), ...(c.kit ? { kit: c.kit } : {}), ...(c.oculta ? { oculta: true } : {}) }))
       cells = s.replace ? made : [...cells, ...made]
     }
     if (s.code !== undefined) {
@@ -83,15 +88,18 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
     return cells === p.cells ? p : { ...p, cells }
   }
   const goStep = (n: number) => {
+    if (herramienta === 'improvisar' || lesson?.steps[n].herramienta === 'improvisar') { finish(); setLoopState(false); setLoop(false) }
     if (lesson) {
       const cur = projectRef.current
       snaps.current[step] = Object.fromEntries(cur.cells.map((c) => [c.id, c.code]))
+      snapCells.current[step] = cur.cells
       const s = lesson.steps[n]
       const saved = snaps.current[n]
       // al volver a un paso se recupera el código que había al salir de él; la primera vez se aplica lo que trae el paso
       if (saved && Object.keys(saved).every((id) => cur.cells.some((c) => c.id === id))) {
         setProject((p) => ({ ...p, cells: p.cells.map((c) => (saved[c.id] !== undefined ? { ...c, code: saved[c.id] } : c)) }))
-      } else setProject((p) => applyStep(p, s))
+      } else if (snapCells.current[n]) setProject((p) => ({ ...p, cells: snapCells.current[n] })) // otro paso reemplazó las celdas: vuelven las de antes
+      else setProject((p) => applyStep(p, s))
       if (s.tab) setGroup(s.tab)
     }
     setTrabajando(false)
@@ -135,7 +143,7 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
     setResults((prev) => {
       const old = prev[c.id]
       // con error se conserva la última versión válida (visual y sonido)
-      const next: CellResult = r.ok ? { events: r.events, totalBeats: r.totalBeats, output: r.output } : { events: old?.events ?? [], totalBeats: old?.totalBeats ?? 0, output: r.output, error: r.error }
+      const next: CellResult = r.ok ? { events: r.events, totalBeats: r.totalBeats, output: r.output, listas: r.listas } : { events: old?.events ?? [], totalBeats: old?.totalBeats ?? 0, output: r.output, listas: old?.listas, error: r.error }
       const merged = { ...prev, [c.id]: next }
       resultsRef.current = merged
       return merged
@@ -189,7 +197,7 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
 
   const finish = () => { modeRef.current = null; stop(); setBeat(null); setActive({}); setMode(null) }
 
-  const start = async (m: Mode) => {
+  const start = async (m: Mode, repetir = loop) => {
     if (recCell) { setRecCell(null); stopRecording() }
     if (modeRef.current === m) { finish(); return }
     // si alguna celda aún no se ha ejecutado, se ejecuta antes de sonar
@@ -201,7 +209,7 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
     marcar('sonar', m === 'all' ? 'todo' : 'celda')
     modeRef.current = m
     setMode(m)
-    await play(tracks, projectRef.current.bpm, { onBeat: setBeat, onActive: setActive, onEnd: finish }, loop)
+    await play(tracks, projectRef.current.bpm, { onBeat: setBeat, onActive: setActive, onEnd: finish }, repetir)
   }
 
   const recordCell = async (c: Cell) => {
@@ -243,7 +251,7 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
     return t && beat !== null ? localBeat(t, beat) : null
   }
   const soundingPitches = project.cells
-    .filter((c) => instrumentOf(c.group) === 'synth')
+    .filter((c) => instrumentOf(c.group) === 'synth' && !c.oculta)
     .flatMap((c) => (active[c.id] ?? []).flatMap((e) => e.pitches))
   const soundingDrums = project.cells
     .filter((c) => instrumentOf(c.group) === 'drums')
@@ -274,18 +282,50 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
     }, 600)
     return () => { cancelled = true; clearTimeout(h) }
   }, [step, testCode, optsKey])
+  // Improvisar: se cuentan las notas de la escala que toca mientras suenan los acordes de fondo
+  const [improv, setImprov] = useState<Improv>({ dentro: 0, fuera: 0 })
+  const alTocar = (n: number) => {
+    if (herramienta !== 'improvisar' || modeRef.current !== 'all') return
+    const en = LA_MENOR.some((x) => x % 12 === n % 12)
+    setImprov((i) => (en ? { ...i, dentro: i.dentro + 1 } : { ...i, fuera: i.fuera + 1 }))
+  }
+  // Tonalidades en que se escuchó la canción completa sin tocar el código (si el código cambia, se empieza de nuevo)
+  const firma = project.cells.map((c) => c.code).join('\u0001')
+  const [oidas, setOidas] = useState<{ firma: string; tonos: string[] }>({ firma: '', tonos: [] })
+  useEffect(() => {
+    if (herramienta !== 'tonalidades' || mode !== 'all') return
+    const t = `${modulo.tonica}${modulo.tipo}`
+    setOidas((o) => (o.firma !== firma ? { firma, tonos: [t] } : o.tonos.includes(t) ? o : { firma, tonos: [...o.tonos, t] }))
+  }, [herramienta, mode, firma, modulo.tonica, modulo.tipo])
+  const nTonos = oidas.firma === firma ? oidas.tonos.length : 0
+  const agregarLinea = (g: Group, linea: string) => {
+    const c = projectRef.current.cells.find((x) => x.group === g)
+    if (c) setProject((p) => ({ ...p, cells: p.cells.map((x) => (x.id === c.id ? { ...x, code: x.code.replace(/\s+$/, '') + '\n' + linea + '\n' } : x)) }))
+  }
   const taskCtx: TaskCtx = {
+    improvisadas: improv.dentro,
+    tonalidades: nTonos,
     cells: project.cells.map((c) => {
       const r = results[c.id]
-      return { group: c.group, title: c.title, code: c.code, beats: r?.totalBeats ?? 0, events: r?.events ?? [], output: r?.output ?? '', startBar: c.startBar, muted: !!c.muted, ok: !!r && !r.error }
+      return { group: c.group, title: c.title, code: c.code, beats: r?.totalBeats ?? 0, events: r?.events ?? [], output: r?.output ?? '', listas: r?.listas ?? [], startBar: c.startBar, muted: !!c.muted, ok: !!r && !r.error }
     }),
     tests,
   }
-  const countOf = (g: Group) => project.cells.filter((c) => c.group === g).length
-  const groupCells = project.cells.filter((c) => c.group === group)
+  const countOf = (g: Group) => project.cells.filter((c) => c.group === g && !c.oculta).length
+  const groupCells = project.cells.filter((c) => c.group === group && !c.oculta)
+  // en una clase, si la pestaña elegida quedó sin celdas (por ejemplo, al retroceder), se muestra la de la primera celda
+  useEffect(() => {
+    const vis = project.cells.filter((c) => !c.oculta && features.tabs.includes(c.group))
+    if (lesson && vis.length && !vis.some((c) => c.group === group)) setGroup(vis[0].group)
+  }, [step, project.cells.length])
   // Solo un instrumento responde al teclado del computador: el primer Laboratorio visible o, si no hay, el de abajo.
   // celda cuyo sonido e instrumento usa el instrumento de abajo: la última en que se trabajó (o la primera del grupo)
   const current = groupCells.find((c) => c.id === focusId) ?? groupCells[0]
+  // escala que se marca en el piano (en todas las octavas; la tónica en rosa)
+  const escalaHecha = (results[project.cells[0]?.id]?.listas?.find((l) => l.name === 'escala')?.values ?? []).filter((x): x is number => typeof x === 'number' && Number.isInteger(x) && x >= 0 && x <= 127)
+  const marcada = herramienta === 'escala' || herramienta === 'improvisar' ? escalaHecha : herramienta && herramienta !== 'lista' ? notasDelModulo(modulo) : []
+  const colorPiano = marcada.length ? (p: number) => (p % 12 === marcada[0] % 12 ? 'rosa' : marcada.some((x) => x % 12 === p % 12) ? 'amarillo' : null) : undefined
+  const activos = Object.values(active).flat()
   const labOwner = groupCells.find((c) => c.view === 'lab')?.id ?? null
 
   return (
@@ -343,6 +383,15 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
         </>
       )}
 
+      {herramienta === 'lista' && <ListaViva listas={results[current?.id ?? '']?.listas ?? []} active={activos} />}
+      {herramienta === 'escala' && <EscalaViva escala={escalaHecha} />}
+      {herramienta === 'improvisar' && <PanelImprovisar sonando={mode === 'all'} acorde={activos.find((e) => e.pitches.length > 2)?.name?.replace('_', ' ') ?? null} improv={improv} onToggle={() => { if (mode !== 'all') { setLoopState(true); setLoop(true) } void start('all', true) }} />}
+      {(herramienta === 'grados' || herramienta === 'modulo' || herramienta === 'tonalidades') && <ModuloMusical
+        modulo={modulo} editable={herramienta !== 'grados'} active={activos} onModulo={(m) => setProject((p) => ({ ...p, modulo: m }))}
+        onNota={herramienta === 'modulo' && group === 'melodia' ? (l) => agregarLinea('melodia', l) : undefined}
+        onAcorde={herramienta === 'modulo' && group === 'armonia' ? (l) => agregarLinea('armonia', l) : undefined}
+        tonalidades={herramienta === 'tonalidades' ? nTonos : undefined} />}
+
       {view === 'celdas' && labOwner === null && (group === 'ritmo' || current) && features.instrument && <div className="piano-wrap">
         {group === 'ritmo' ? (
           <>
@@ -361,7 +410,7 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
             {features.guiaNotas && <>{' '}<NotesGuide /></>}
             {' '}{features.sound && <label>Sonido <select data-hl="sonido" className="sk" aria-label="Sonido del instrumento de abajo" value={current!.sound} onChange={(e) => patchCell(current!.id, { sound: e.target.value as Sound })}>{SOUNDS.filter((x) => features.sounds.includes(x)).map((x) => <option key={x} value={x}>{SOUND_LABEL[x]}</option>)}</select></label>}
             {current!.board === 'teclado'
-              ? <Piano playing={soundingPitches} sound={current!.sound} />
+              ? <Piano playing={soundingPitches} sound={current!.sound} colorOf={colorPiano} saltos={herramienta === 'escala' ? escalaHecha : undefined} onNote={alTocar} />
               : <Fretboard kind={current!.board} sound={current!.sound} playing={soundingPitches} />}
           </>
         )}
@@ -388,11 +437,11 @@ export default function App() {
   const [ajustes, setAjustes] = useState(false)
   const leccion = useMemo(() => (pantalla.kind === 'clase' && LESSONS[pantalla.n] ? withEdits(LESSONS[pantalla.n]) : null), [pantalla])
   if (pantalla.kind === 'libre') return <Workspace onMenu={menu} settings={settings} updateSettings={updateSettings} />
-  if (pantalla.kind === 'editor') return <GuionEditor onBack={menu} />
-  if (pantalla.kind === 'clase' && LESSONS[pantalla.n]) return <Workspace key={pantalla.n} lesson={leccion!} onMenu={menu} settings={settings} updateSettings={updateSettings} />
+  if (pantalla.kind === 'editor') return <GuionEditor onBack={menu} borrador={settings.borrador} />
+  if (pantalla.kind === 'clase' && LESSONS[pantalla.n] && (settings.borrador || !BORRADORES.includes(pantalla.n))) return <Workspace key={pantalla.n} lesson={leccion!} onMenu={menu} settings={settings} updateSettings={updateSettings} />
   if (pantalla.kind === 'clase') return <ClaseEnProceso n={pantalla.n} onBack={menu} />
   return <>
-    <StartMenu onClase={(n) => setPantalla({ kind: 'clase', n })} onLibre={() => setPantalla({ kind: 'libre' })} onSettings={() => setAjustes(true)} onEditor={settings.guionEditor ? () => setPantalla({ kind: 'editor' }) : undefined} />
+    <StartMenu borradores={settings.borrador ? BORRADORES : []} onClase={(n) => setPantalla({ kind: 'clase', n })} onLibre={() => setPantalla({ kind: 'libre' })} onSettings={() => setAjustes(true)} onEditor={settings.guionEditor ? () => setPantalla({ kind: 'editor' }) : undefined} />
     {ajustes && <SettingsDialog settings={settings} onChange={updateSettings} onClose={() => setAjustes(false)} />}
   </>
 }

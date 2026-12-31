@@ -11,8 +11,12 @@ export function parseRich(raw: string): { plain: string; marks: Marca[] } {
   for (const m of raw.matchAll(RE)) {
     plain += raw.slice(last, m.index)
     const [k, t] = m[1] !== undefined ? (['def', m[1]] as const) : m[2] !== undefined ? (['inst', m[2]] as const) : (['code', m[3]] as const)
-    marks.push({ s: plain.length, e: plain.length + t.length, k })
-    plain += t
+    // dentro de una definición o instrucción puede haber `código`
+    for (const [j, parte] of (k === 'code' ? [t] : t.split('`')).entries()) {
+      if (!parte) continue
+      marks.push({ s: plain.length, e: plain.length + parte.length, k: j % 2 ? 'code' : k })
+      plain += parte
+    }
     last = m.index! + m[0].length
   }
   plain += raw.slice(last)

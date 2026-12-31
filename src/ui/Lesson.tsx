@@ -43,6 +43,7 @@ const SELECTOR: Record<Focus, string> = {
   reproducir: '.toolbar',
   nombre: '.ttl',
   'celda-barra': '.cell .toolbar',
+  herramienta: '.herramienta',
 }
 
 /** Qué se destaca (con un contorno que pulsa) cuando un paso desbloquea cada función. */
@@ -92,7 +93,7 @@ export function taskStatus(task: NonNullable<LessonStep['task']>, ctx: TaskCtx) 
   const checked = task.check ? task.check(code, ctx) : true
   const tested = !task.tests || ctx.tests.state === 'ok'
   const goal = typeof task.goal === 'function' ? task.goal(code, ctx) : task.goal
-  const hint = checked && task.tests && ctx.tests.state === 'fail' ? ctx.tests.message : undefined
+  const hint = checked && task.tests && ctx.tests.state === 'fail' ? ctx.tests.message : !checked ? task.hint?.(ctx) : undefined
   return { ok: checked && tested, goal, hint }
 }
 
@@ -137,7 +138,7 @@ export function LessonPopup({ lesson, step, onStep, onClose, voice, ctx, dudas, 
     window.addEventListener('keydown', kd)
     return () => window.removeEventListener('keydown', kd)
   })
-  const unlocked = s.unlock ? (Object.keys(s.unlock) as (keyof Features)[]).filter((k) => k !== 'tabs' && s.unlock![k]).map((k) => FEATURE_LABEL[k as keyof typeof FEATURE_LABEL]).filter((x): x is string => !!x) : []
+  const unlocked = s.unlock ? (Object.keys(s.unlock) as (keyof Features)[]).filter((k) => k !== 'tabs' && s.unlock![k] && !lesson.base[k] && !lesson.steps.slice(0, step).some((x) => x.unlock?.[k])).map((k) => FEATURE_LABEL[k as keyof typeof FEATURE_LABEL]).filter((x): x is string => !!x) : []
   const focus = s.focus
   const [below, setBelow] = useState(false) // la ventana va abajo si lo destacado está arriba
   useEffect(() => {

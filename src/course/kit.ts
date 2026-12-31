@@ -1,9 +1,12 @@
-import type { NoteEvent } from '../engine/types'
+import type { Lista, NoteEvent } from '../engine/types'
 import type { Cell, Project, Group, Sound, Kit } from '../project/types'
 import type { Features } from './features'
 import type { Prueba } from './pruebas'
 
-export type Focus = 'codigo' | 'piano-roll' | 'instrumento' | 'reproducir' | 'celda-barra' | 'nombre'
+export type Focus = 'codigo' | 'piano-roll' | 'instrumento' | 'reproducir' | 'celda-barra' | 'nombre' | 'herramienta'
+
+/** Panel especial de un paso, entre las celdas y el instrumento. */
+export type Herramienta = 'lista' | 'escala' | 'improvisar' | 'grados' | 'modulo' | 'tonalidades'
 
 /** Una celda tal como la ve la revisión de una actividad: su código y lo que sonó al ejecutarla. */
 export interface TaskCell {
@@ -13,12 +16,15 @@ export interface TaskCell {
   beats: number // duración total en tiempos
   events: NoteEvent[]
   output: string // lo que imprimió el código
+  listas: Lista[]
   startBar: number
   muted: boolean
   ok: boolean // se ejecutó sin errores
 }
 
 export interface TaskCtx {
+  improvisadas: number // notas de la escala tocadas sobre los acordes de fondo
+  tonalidades: number // tonalidades en que se escuchó el mismo código
   cells: TaskCell[]
   tests: { state: 'none' | 'pending' | 'ok' | 'fail'; message?: string } // resultado de las pruebas con entradas conocidas
 }
@@ -36,6 +42,7 @@ export interface CellSpec {
   code: string
   sound?: Sound
   kit?: Kit
+  oculta?: boolean
 }
 
 export interface LessonStep {
@@ -45,6 +52,7 @@ export interface LessonStep {
   robotGif?: string // GIF fijo del robot en este paso (sin valor, el robot va cambiando solo)
   imagen?: string // GIF de public/robot que acompaña al robot en este paso (por ejemplo, a Bingo)
   probar?: Prueba[] // cosas que el robot pide probar; si el estudiante no las hizo, se le avisa antes de avanzar
+  herramienta?: Herramienta
   focus?: Focus // parte de la interfaz que se destaca mientras el robot explica
   code?: string | ((snap: (paso: number) => string | undefined) => string) // código que se pone en la primera celda al llegar por primera vez; con función, parte del código que el estudiante dejó en otro paso
   cellPatch?: Partial<Cell>[] // cambios a las celdas (por posición) al llegar por primera vez, por ejemplo `repeat`
@@ -57,6 +65,7 @@ export interface LessonStep {
     goal: string | ((code: string, ctx: TaskCtx) => string)
     check?: (code: string, ctx: TaskCtx) => boolean
     tests?: FnTest[]
+    hint?: (ctx: TaskCtx) => string | undefined // ayuda mientras no se cumple
     cell?: number // celda cuyo código se prueba (por defecto, la primera)
   }
 }
@@ -83,6 +92,7 @@ export const tieneFor = (code: string) => /^\s*for\s+.+:/m.test(sinComentarios(c
 export const cuentaFor = (code: string) => count(sinComentarios(code), /^\s*for\s+.+:/gm)
 export const tieneDef = (code: string) => /^\s*def\s+\w+\s*\(/m.test(sinComentarios(code))
 export const cuentaDef = (code: string) => count(sinComentarios(code), /^\s*def\s+\w+\s*\(/gm)
+export const lista = (c: TaskCell | undefined, nombre: string) => c?.listas.find((l) => l.name === nombre)?.values
 export const tieneLista = (code: string) => /=\s*\[[^\]]+\]/.test(sinComentarios(code))
 /** play sin sangría: lo que está «fuera» del for (el break). */
 export const playsFueraDeFor = (code: string) => count(sinComentarios(code), /^play\(/gm)

@@ -3,6 +3,7 @@ import { MINIMO } from './features'
 import { firstArgs, notes, numVars, valor, type Lesson } from './kit'
 import { CLASE2 } from './clases/clase2'
 import { CLASE3 } from './clases/clase3'
+import { CLASE4 } from './clases/clase4'
 
 export { featuresAt, extrasAt } from './kit'
 export type { Lesson, LessonStep, Focus } from './kit'
@@ -162,4 +163,8 @@ export const LESSONS: Record<number, Lesson> = {
   },
   2: CLASE2,
   3: CLASE3,
+  4: CLASE4,
 }
+
+/** Clases sin publicar: solo se abren con el código «borrador» en Configuración. */
+export const BORRADORES = [4]
