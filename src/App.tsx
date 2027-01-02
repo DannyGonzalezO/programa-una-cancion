@@ -28,7 +28,7 @@ import { DrumPads } from './ui/DrumPads'
 import { Fretboard } from './ui/Fretboard'
 import { Piano } from './ui/Piano'
 import { EscalaViva, ListaViva, ModuloMusical, PanelImprovisar, type Improv } from './ui/Herramientas'
-import { LaboratorioAcordes, Cajas, Pedalera, type EnPiano } from './ui/Maquinas'
+import { Cajas, Pedalera, type EnPiano } from './ui/Maquinas'
 import { LA_MENOR, notasDelModulo, tonicaMidi } from './course/escalas'
 import './App.css'
 
@@ -347,9 +347,9 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
   const escalaHecha = (results[project.cells[0]?.id]?.listas?.find((l) => l.name === 'escala')?.values ?? []).filter((x): x is number => typeof x === 'number' && Number.isInteger(x) && x >= 0 && x <= 127)
   const biblio = results[project.cells.find((c) => c.biblioteca)?.id ?? '']
   const marcada = herramienta === 'escala' || herramienta === 'improvisar' ? escalaHecha : herramienta === 'propio' ? biblio?.propio?.escala ?? [] : herramienta === 'grados' || herramienta === 'modulo' || herramienta === 'tonalidades' ? notasDelModulo(modulo) : []
-  const [enPiano, setEnPiano] = useState<EnPiano>({ marcas: [], sonando: [] }) // lo que muestran las cajas, el laboratorio y los pedales
+  const [enPiano, setEnPiano] = useState<EnPiano>({ marcas: [], sonando: [] }) // lo que muestran las cajas y los pedales
   const mostrar = (p: Partial<EnPiano>) => setEnPiano((o) => ({ ...o, ...p }))
-  const exactas = herramienta === 'caja' || herramienta === 'laboratorio' || herramienta === 'pedales'
+  const exactas = herramienta === 'caja' || herramienta === 'pedales'
   const colorPiano = exactas ? (p: number) => (enPiano.marcas[0] === p ? 'rosa' : enPiano.marcas.includes(p) ? 'amarillo' : null) : marcada.length ? (p: number) => (p % 12 === marcada[0] % 12 ? 'rosa' : marcada.some((x) => x % 12 === p % 12) ? 'amarillo' : null) : undefined
   const activos = Object.values(active).flat()
   const labOwner = groupCells.find((c) => c.view === 'lab')?.id ?? null
@@ -423,7 +423,6 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
         const c = project.cells[0], r = results[c.id], P = herramienta === 'caja' ? Cajas : Pedalera
         return <P key={step} funciones={r?.funciones ?? []} listas={r?.listas ?? []} codigo={c.code} bpm={project.bpm} llamar={(e) => runLlamada(c.code, e, optsDe(c))} mostrar={mostrar} />
       })()}
-      {herramienta === 'laboratorio' && <LaboratorioAcordes bpm={project.bpm} mostrar={mostrar} />}
       {herramienta === 'propio' && <ModuloMusical modulo={modulo} editable propio={biblio?.propio ?? null} active={activos} onModulo={(m) => setProject((p) => ({ ...p, modulo: m }))}
         onNota={group === 'melodia' && project.cells.some((c) => c.group === 'melodia' && !c.biblioteca) ? (l) => agregarLinea('melodia', l) : undefined}
         onAcorde={group === 'armonia' ? (l) => agregarLinea('armonia', l) : undefined} />}

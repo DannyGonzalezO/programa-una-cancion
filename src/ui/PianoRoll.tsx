@@ -1,9 +1,10 @@
-import { useContext } from 'react'
+import { useContext, useEffect, useLayoutEffect, useRef } from 'react'
 import { CompasContext } from './compas'
 import { DRUM_ROWS, DRUM_SOUNDS, MARK_FILL } from '../project/types'
 import type { NoteEvent } from '../engine/types'
 
 const BLACK = [1, 3, 6, 8, 10]
+const MIN_TIEMPO = 26 // ancho mínimo de cada tiempo (px): si la canción no cabe, el roll se desplaza hacia el lado
 
 interface Props {
   events: NoteEvent[]
@@ -32,8 +33,37 @@ export function PianoRoll({ events, totalBeats, beat, active, showVars, octUp, o
     rows = []
     for (let p = hi; p >= lo; p--) rows.push(p)
   }
-  const rowH = rows.length > 30 ? 8 : rows.length > 12 ? 11 : 20
+  const rowH = rows.length > 12 ? 13 : 20
   const pct = (b: number) => `${(b / beats) * 100}%`
+
+  // El roll se desplaza por dentro: las teclas y los tiempos quedan siempre a la vista, y sigue a lo que suena.
+  const caja = useRef<HTMLDivElement>(null)
+  const kw = drum ? 64 : 40
+  const filaAntes = useRef<number | null>(null) // primera fila de la vez anterior
+  useLayoutEffect(() => {
+    const c = caja.current
+    if (!c) return
+    if (filaAntes.current !== null) c.scrollTop += (rows[0] - filaAntes.current) * rowH // si se agregan filas arriba, no salta la vista
+    else if (events.length) {
+      const ri = rows.indexOf(events[0].pitches[0])
+      c.scrollTop = ri * rowH - c.clientHeight / 2
+    }
+    if (events.length) filaAntes.current = rows[0]
+  }, [rows[0], rowH, events.length > 0])
+  useEffect(() => {
+    const c = caja.current
+    if (!c || beat === null) return
+    const x = (c.scrollWidth - kw) * (beat / beats)
+    const visible = c.clientWidth - kw
+    if (c.scrollWidth > c.clientWidth && (x < c.scrollLeft || x > c.scrollLeft + visible - 12)) c.scrollLeft = x - 12
+  }, [beat])
+  useEffect(() => {
+    const c = caja.current
+    const suenan = active.flatMap((e) => e.pitches).map((p) => rows.indexOf(p)).filter((i) => i >= 0)
+    if (!c || !suenan.length || c.scrollHeight <= c.clientHeight) return
+    const y1 = Math.min(...suenan) * rowH, y2 = (Math.max(...suenan) + 1) * rowH, alto = c.clientHeight - 20
+    if (y1 < c.scrollTop || y2 > c.scrollTop + alto) c.scrollTop = (y1 + y2) / 2 - alto / 2
+  }, [active])
 
   const grid = [
     `repeating-linear-gradient(90deg,var(--bar) 0,var(--bar) 2px,transparent 2px,transparent ${100 / bars}%)`,
@@ -42,7 +72,8 @@ export function PianoRoll({ events, totalBeats, beat, active, showVars, octUp, o
   ].join(',')
 
   return (
-    <div className="roll" style={{ ['--kw' as string]: drum ? '64px' : '40px' }}>
+    <div className="roll" ref={caja} style={{ ['--kw' as string]: `${kw}px` }}>
+      <div className="roll-dentro" style={{ minWidth: kw + beats * MIN_TIEMPO }}>
       <div className="roll-ruler">
         <div className="roll-keycol" />
         <div className="roll-ruler-cells">
@@ -55,7 +86,7 @@ export function PianoRoll({ events, totalBeats, beat, active, showVars, octUp, o
         {rows.map((p) => {
           const black = !drum && BLACK.includes(p % 12)
           const mark = colorOf?.(p)
-          const keyStyle: React.CSSProperties = { fontSize: rowH < 10 ? 7 : 9 }
+          const keyStyle: React.CSSProperties = { fontSize: 9 }
           if (mark) { keyStyle.background = MARK_FILL[mark][black ? 'dark' : 'light']; keyStyle.color = black ? '#FFFFFF' : '#282733' }
           return (
             <div key={p} className="roll-row">
@@ -85,6 +116,7 @@ export function PianoRoll({ events, totalBeats, beat, active, showVars, octUp, o
           )}
         </div>
         {beat !== null && <div className="roll-playhead" style={{ left: `calc(var(--kw) + (100% - var(--kw)) * ${beat / beats})` }} />}
+      </div>
       </div>
     </div>
   )

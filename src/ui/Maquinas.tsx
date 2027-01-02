@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { noteOff, noteOn } from '../engine/sequencer'
 import type { Funcion, Lista, LlamadaResult, NoteEvent } from '../engine/types'
-import { NOMBRES } from '../course/escalas'
 import { marcar } from '../course/pruebas'
 
 /** Lo que un panel muestra sobre el piano: notas marcadas y notas que suenan ahora. */
@@ -100,51 +99,6 @@ function Caja({ f, listas, codigo, bpm, llamar, mostrar }: { f: Funcion } & MaqP
               </>}
       </div>
     </form>
-  )
-}
-
-const MISTERIOS = [
-  { id: 'mayor', pista: 'Alegre y firme', d: [4, 7] },
-  { id: 'menor', pista: 'Triste y serio', d: [3, 7] },
-  { id: 'dis', pista: 'Tenso, como de película de miedo', d: [3, 6] },
-]
-/** Laboratorio de acordes: descubrir de oído las distancias de cada tipo con dos perillas. */
-export function LaboratorioAcordes({ bpm, mostrar }: { bpm: number; mostrar: Mostrar }) {
-  const [base, setBase] = useState(60)
-  const [d, setD] = useState([2, 9])
-  const [sel, setSel] = useState(0)
-  const [hallados, setHallados] = useState<string[]>([])
-  const tocar = useTocador(bpm, mostrar)
-  const mio = (b = base, x = d) => {
-    const n = [b, b + x[0], b + x[1]]
-    mostrar({ marcas: n })
-    tocar([{ pitches: n, start: 0, duration: 2 }])
-    const m = MISTERIOS.find((q) => q.d[0] === x[0] && q.d[1] === x[1])
-    if (m && !hallados.includes(m.id)) setHallados((h) => [...h, m.id])
-    marcar('laboratorio')
-  }
-  const mover = (i: number, v: number) => { const x = d.map((o, k) => (k === i ? v : o)); setD(x); mio(base, x) }
-  const calzan = MISTERIOS[sel].d.filter((v, i) => v === d[i]).length
-  return (
-    <section className="win herramienta" aria-label="Laboratorio de acordes">
-      <div className="herr-ttl">Laboratorio de acordes <span className="muted">— escucha un acorde misterioso y mueve las perillas hasta que el tuyo suene igual</span></div>
-      <div className="lab-acordes">
-        <div className="misterios">
-          {MISTERIOS.map((m, i) => (
-            <button key={m.id} className={`btn ${sel === i ? 'on' : ''}`} aria-pressed={sel === i} onClick={() => { setSel(i); tocar([{ pitches: [base, base + m.d[0], base + m.d[1]], start: 0, duration: 2 }].map((e) => e)) }}>
-              ▶ Misterio {i + 1}: {m.pista}{hallados.includes(m.id) && <b> ✔ +{m.d[0]} y +{m.d[1]}</b>}
-            </button>
-          ))}
-        </div>
-        <div className="maq-perillas">
-          <label>fundamental <span className="perilla"><input type="range" aria-label="Fundamental" min={48} max={72} value={base} onChange={(e) => { setBase(Number(e.target.value)); mio(Number(e.target.value)) }} /><b>{base}</b><span className="muted">{NOMBRES[base % 12]}</span></span></label>
-          <label>segunda nota <span className="perilla"><input type="range" aria-label="Distancia de la segunda nota" min={1} max={5} value={d[0]} onChange={(e) => mover(0, Number(e.target.value))} /><b>+{d[0]}</b></span></label>
-          <label>tercera nota <span className="perilla"><input type="range" aria-label="Distancia de la tercera nota" min={6} max={11} value={d[1]} onChange={(e) => mover(1, Number(e.target.value))} /><b>+{d[1]}</b></span></label>
-          <button className="btn" onClick={() => mio()}>▶ Escuchar el mío</button>
-        </div>
-      </div>
-      <div aria-live="polite">{calzan === 2 ? <b>¡Es el misterio {sel + 1}! Desde el {base} es [{base}, {base + d[0]}, {base + d[1]}]: la fundamental, +{d[0]} y +{d[1]}.</b> : <>Comparado con el misterio {sel + 1}: <b>{calzan} de 2</b> perillas en su lugar.</>}</div>
-    </section>
   )
 }
 

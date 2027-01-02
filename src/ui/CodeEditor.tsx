@@ -8,6 +8,42 @@ interface Props {
 
 const SANGRIA = '    '
 
+/** Reemplaza un tramo como si se hubiera tecleado, para que Ctrl+Z siga funcionando. */
+function escribir(ta: HTMLTextAreaElement, desde: number, hasta: number, texto: string, onChange: (c: string) => void) {
+  const nuevo = ta.value.slice(0, desde) + texto + ta.value.slice(hasta)
+  ta.setSelectionRange(desde, hasta)
+  if (!document.execCommand(texto ? 'insertText' : 'delete', false, texto)) {
+    onChange(nuevo)
+    requestAnimationFrame(() => ta.setSelectionRange(desde + texto.length, desde + texto.length))
+  }
+}
+
+/** Sangría de la línea que sigue a `linea`: la misma; una más después de «:»; una menos después de return, break… */
+export function sangriaSiguiente(linea: string): string {
+  const actual = linea.match(/^ */)![0]
+  const codigo = linea.replace(/"[^"]*"|'[^']*'/g, '""').replace(/#.*$/, '').trim() // sin textos ni comentarios
+  if (codigo.endsWith(':')) return actual + SANGRIA
+  const abiertos = (codigo.match(/[([{]/g) ?? []).length > (codigo.match(/[)\]}]/g) ?? []).length
+  if (/^(return|break|continue|pass)\b/.test(codigo) && !abiertos) return actual.slice(SANGRIA.length)
+  return actual
+}
+
+/** Enter mantiene la sangría (como en VS Code); Retroceso al inicio de una línea borra una sangría completa. */
+function onSangria(e: React.KeyboardEvent<HTMLTextAreaElement>, onChange: (c: string) => void) {
+  if (e.nativeEvent.isComposing || e.ctrlKey || e.metaKey || e.altKey) return
+  const ta = e.currentTarget
+  const { value, selectionStart: a, selectionEnd: b } = ta
+  const antes = value.slice(value.lastIndexOf('\n', a - 1) + 1, a)
+  if (e.key === 'Enter') {
+    e.preventDefault()
+    const sobra = value.slice(b).match(/^ */)![0].length // si se parte una línea, sus espacios no se suman a la sangría
+    escribir(ta, a, b + sobra, '\n' + sangriaSiguiente(antes), onChange)
+  } else if (e.key === 'Backspace' && a === b && antes.length > 1 && /^ +$/.test(antes)) {
+    e.preventDefault()
+    escribir(ta, a - (((antes.length - 1) % SANGRIA.length) + 1), a, '', onChange)
+  }
+}
+
 /** Tab sangra (4 espacios) la línea o las líneas elegidas; Mayús+Tab las des-sangra. Escape suelta el foco para poder seguir con Tab. */
 function onTab(e: React.KeyboardEvent<HTMLTextAreaElement>, code: string, onChange: (c: string) => void) {
   if (e.key === 'Escape') { e.currentTarget.blur(); return }
@@ -44,7 +80,7 @@ export function CodeEditor({ code, onChange, activeLines, errorLine, label }: Pr
           <div key={i} className={`ln ${activeLines.has(i + 1) ? 'act' : ''} ${errorLine === i + 1 ? 'err' : ''}`}>{i + 1}</div>
         ))}
       </div>
-      <textarea value={code} spellCheck={false} onChange={(e) => onChange(e.target.value)} onKeyDown={(e) => onTab(e, code, onChange)} rows={lines.length + 1} aria-label={label} />
+      <textarea value={code} spellCheck={false} onChange={(e) => onChange(e.target.value)} onKeyDown={(e) => { onSangria(e, onChange); onTab(e, code, onChange) }} rows={lines.length + 1} aria-label={label} />
     </div>
   )
 }

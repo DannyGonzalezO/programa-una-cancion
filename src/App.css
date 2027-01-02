@@ -268,23 +268,24 @@
 .mod-nota.on,.mod-acorde.on{outline:3px solid var(--edge);outline-offset:-3px}
 @media (max-width:760px){.mod-notas{grid-template-columns:repeat(8,minmax(0,1fr))}.mod-acordes{grid-template-columns:repeat(4,minmax(0,1fr))}}
 
-/* Clase 5: funciones como cajas, laboratorio de acordes y pedalera */
+/* Clase 5: funciones como cajas y pedalera */
 .caja{display:grid;grid-template-columns:minmax(150px,auto) auto auto auto auto minmax(230px,1fr);align-items:center;gap:8px 12px;margin:0}
 .caja-args{display:flex;flex-direction:column;gap:6px}.caja-args label{display:flex;align-items:center;justify-content:space-between;gap:8px}.caja-args input{width:110px;font:14px var(--code-font,Consolas,'Courier New',monospace)}.caja-args .maq-mal:empty{display:none}
 .caja-nombre{background:var(--pink);border:2px solid var(--edge);padding:16px 20px;box-shadow:3px 3px 0 var(--edge)}.caja-nombre code{font:bold 15px var(--code-font,Consolas,'Courier New',monospace)}
 .flecha{font-size:22px;font-weight:bold}
-.maq-perillas{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
-.maq-perillas label{display:inline-flex;align-items:center;gap:6px}
-.perilla{display:inline-flex;align-items:center;gap:6px}.perilla input{width:150px;accent-color:var(--pink)}.perilla b{min-width:24px}
 .maq-salida{background:var(--field);border:1px solid var(--edge);padding:6px 8px;min-height:32px}
 .maq-salida code,.herramienta code{font-size:13px}
 .maq-mal{color:#A3231A;font-weight:bold}
-.lab-acordes{display:grid;grid-template-columns:minmax(260px,auto) 1fr;gap:10px 24px;align-items:center}
-.misterios{display:flex;flex-direction:column;gap:6px}.misterios .btn{text-align:left}
 .pedal{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:110px;padding:8px 12px;border:2px solid var(--edge);background:#7FDBB5;color:var(--text);font:bold 14px var(--code-font,Consolas,'Courier New',monospace);cursor:pointer}
 .pedal small{font:12px var(--ui-font,Tahoma,Arial,sans-serif)}
 .pedal .led{width:12px;height:12px;border-radius:50%;border:1px solid var(--edge);background:#5b2a2a}.pedal.on .led{background:#ff3b30}
 .pedal.on{background:var(--pink)}
 .mod-apagado{padding:8px 10px;border:1px dashed var(--edge);background:#C4C6CC}
-@media (max-width:760px){.caja,.lab-acordes{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:760px){.caja{grid-template-columns:minmax(0,1fr)}}
 .btn.plegar{margin-bottom:6px}
+
+/* Piano roll con desplazamiento propio: teclas fijas a la izquierda y tiempos fijos arriba */
+.roll{overflow:auto;max-height:max(220px,min(340px,45vh));overscroll-behavior:contain}
+.roll-ruler{position:sticky;top:0;z-index:3}
+.roll-keycol{position:sticky;left:0;z-index:4;background:var(--face)}
+.roll-key{position:sticky;left:0;z-index:2}

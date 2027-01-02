@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
 /** Cosas que el robot pide «probar» y que la plataforma detecta que el alumno hizo. */
-export type Prueba = 'celda' | 'todo' | 'sonar' | 'piano' | 'bateria' | 'silenciar' | 'acordes' | 'caja' | 'laboratorio' | 'pedales'
+export type Prueba = 'celda' | 'todo' | 'sonar' | 'piano' | 'bateria' | 'silenciar' | 'acordes' | 'caja' | 'pedales'
 
 export const PRUEBA_TEXTO: Record<Prueba, string> = {
   celda: 'reproducir la celda',
@@ -12,7 +12,6 @@ export const PRUEBA_TEXTO: Record<Prueba, string> = {
   silenciar: 'silenciar una celda',
   acordes: 'escuchar al menos 3 acordes',
   caja: 'ejecutar la función',
-  laboratorio: 'mover las perillas',
   pedales: 'tocar con un pedal encendido',
 }
 
@@ -25,7 +24,6 @@ export const PRUEBA_HECHO: Record<Prueba, string> = {
   silenciar: 'silenciado una celda',
   acordes: 'escuchado al menos 3 acordes',
   caja: 'ejecutado la función',
-  laboratorio: 'movido las perillas',
   pedales: 'tocado con un pedal encendido',
 }
 
@@ -39,7 +37,6 @@ export const PRUEBA_SELECTOR: Record<Prueba, string> = {
   silenciar: '[data-hl="mute"]',
   acordes: '.mod-acordes',
   caja: '[data-hl="caja"]',
-  laboratorio: '.lab-acordes',
   pedales: '.pedal',
 }
 

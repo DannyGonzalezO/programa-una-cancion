@@ -1,7 +1,7 @@
 import { newCell } from '../../project/store'
 import type { Group } from '../../project/types'
 import { MINIMO } from '../features'
-import { acordesDe, count, cuentaDef, lista, sinComentarios, type Lesson, type TaskCell } from '../kit'
+import { acordesDe, count, cuentaDef, sinComentarios, type Lesson, type TaskCell } from '../kit'
 
 // CLASE EN BORRADOR (se abre con el código «borrador»): los textos se van a refinar.
 // Recorrido: sin argumentos (play) → con argumentos (play) → con argumentos y return → acordes desde cero → escalas desde cero → pedales.
@@ -15,8 +15,8 @@ const ARGUMENTO = '# "nota" cambia según lo que pongas entre los paréntesis\nd
 const ACT_FRASE = '# Escribe aquí tu función frase(nota)\n\n\n# Llámala con 3 notas distintas\n'
 const HACER_O_RETORNAR = '# Esta función HACE algo: toca\ndef tocar_octava(nota):\n    play(nota, 1)\n    play(nota + 12, 1)\n\n# Esta función RETORNA algo: una lista\ndef octava(nota):\n    return [nota, nota + 12]\n\n# Lo que retorna se puede guardar y usar después\nnotas = octava(60)\nplay(notas, 2)\n'
 const ACT_RETURN = '# Esta función arma una lista... ¡pero no la entrega!\ndef subida(nota):\n    notas = [nota, nota + 2, nota + 4, nota + 7]\n\n# Cuando funcione, guarda su resultado en una variable y tócalo\n'
-const LAB = '# Acordes que parten en 60: anota sus 3 notas\ndo_mayor = [60, 0, 0]\ndo_menor = [60, 0, 0]\n\n# ¿Y si partimos en 65? Usa el mismo patrón\nfa_mayor = [65, 0, 0]\n'
-const LAB_LISTO = '# Acordes que parten en 60\ndo_mayor = [60, 64, 67]\ndo_menor = [60, 63, 67]\n\n# El mismo patrón, partiendo en 65\nfa_mayor = [65, 69, 72]\n'
+const DOS_MAYORES = '# Dos acordes mayores\ndo_mayor = [60, 64, 67]\nfa_mayor = [65, 69, 72]\n\nplay(do_mayor, 2)\nplay(fa_mayor, 2)\n'
+const DOS_MENORES = '# Dos acordes menores\ndo_menor = [60, 63, 67]\nla_menor = [57, 60, 64]\n'
 const F_MAYOR = 'def acorde_mayor(fundamental):\n    return [fundamental, fundamental + 4, fundamental + 7]\n'
 const F_MENOR = 'def acorde_menor(fundamental):\n    return [fundamental, fundamental + 3, fundamental + 7]\n'
 const F_ESC_MAYOR = 'def escala_mayor(fundamental):\n    return [fundamental, fundamental + 2, fundamental + 4, fundamental + 5, fundamental + 7, fundamental + 9, fundamental + 11]\n'
@@ -27,11 +27,9 @@ const F_ARPEGIO = '# Pedal: cada nota se convierte en las 3 notas de su acorde m
 /** Parte del código que el estudiante dejó; si ese paso quedó sin terminar, se usa una versión resuelta para que pueda seguir. */
 const desde = (code: string | undefined, listo: string, debe: RegExp) => (code && debe.test(sinComentarios(code)) ? `${code.trimEnd()}\n` : listo)
 // Pasos cuyo código se reutiliza después (la posición de cada título en `steps`, desde 0)
-const PASO = { lab: 8, mayor: 9, menor: 10, escala: 11, arpegio: 14 }
+const PASO = { mayor: 8, menor: 9, escala: 10, arpegio: 13 }
 const con = (f: string) => new RegExp(`def\\s+${f}\\s*\\([^)]*\\)\\s*:[^]*\\breturn\\b`)
 
-const ACORDES_LAB: Record<string, number[]> = { do_mayor: [60, 64, 67], do_menor: [60, 63, 67], fa_mayor: [65, 69, 72] }
-const labBien = (c: TaskCell) => Object.entries(ACORDES_LAB).filter(([n, v]) => JSON.stringify(lista(c, n)) === JSON.stringify(v)).map(([n]) => n)
 const llamadas = (code: string) => count(sinComentarios(code), /^\w+\(\)\s*$/gm)
 const usos = (code: string, f: string) => new Set([...sinComentarios(code).matchAll(new RegExp(`^(?!\\s*def).*?\\b${f}\\(\\s*([^()]+?)\\s*\\)`, 'gm'))].map((m) => m[1])).size
 const dobles = (c: TaskCell) => c.events.filter((e) => e.pitches.length >= 3).length
@@ -133,24 +131,10 @@ export const CLASE5: Lesson = {
     },
     // ---- 4. Acordes: descubrir el patrón y pasarlo a una función ----
     {
-      title: 'Actividad 4: Lucy in the Sky with Chords',
-      robotGif: 'mirando.gif',
-      text: '¡Al laboratorio! Todo acorde parte de una nota, la **fundamental**, y las otras están a [[cierta distancia, contando teclas]].\n[[Escucha los misterios 1 y 2, y mueve las perillas hasta que tu acorde suene igual.]] El alegre es el mayor, y el triste es el menor. Anota sus notas en `do_mayor` y `do_menor`.\nDespués viene lo importante: [[completa `fa_mayor`, que parte en 65, usando el mismo patrón]]. ¿Qué cambia y qué se mantiene?\nEl misterio 3 es un desafío: se llama acorde disminuido.',
-      cells: [{ group: 'melodia', title: 'Mis funciones', code: LAB }],
-      replace: true,
-      herramienta: 'laboratorio',
-      focus: 'herramienta',
-      task: {
-        goal: 'Anota las notas de do_mayor, do_menor y fa_mayor',
-        check: (_c, x) => labBien(x.cells[0]).length === 3,
-        hint: (x) => (x.cells[0].ok ? `Acordes correctos: ${labBien(x.cells[0]).length} de 3.${labBien(x.cells[0]).includes('do_mayor') && !labBien(x.cells[0]).includes('fa_mayor') ? ' Para fa_mayor, suma al 65 las mismas distancias que le sumaste al 60.' : ''}` : undefined),
-      },
-    },
-    {
-      title: 'Actividad 5: tu función de acordes',
+      title: 'Actividad 4: tu función de acordes',
       robotGif: 'boombox.gif',
-      text: 'Mira tus acordes mayores: la primera nota cambia, [[pero las distancias son siempre las mismas]]. ¡Eso es un patrón, y un patrón se puede convertir en función!\n[[Escribe desde cero la función `acorde_mayor(fundamental)`.]] Tiene que recibir una nota, y retornar una lista con las 3 notas del acorde.\nPista: lo que cambia es el argumento, y lo que se mantiene es lo que le sumas.',
-      code: (snap) => `${desde(snap(PASO.lab), LAB_LISTO, /^(?=[^]*do_mayor\s*=\s*\[60,\s*64,\s*67\])(?=[^]*do_menor\s*=\s*\[60,\s*63,\s*67\])/)}\n# Escribe aquí tu función acorde_mayor(fundamental)\n`,
+      text: 'Todo acorde parte de una nota, la **fundamental**. Aquí hay dos acordes mayores: uno parte en 60 y el otro en 65. [[Reprodúcelos y compara: ¿cuánto hay que sumarle a la primera nota para llegar a las otras dos?]]\nLa fundamental cambia, [[pero las distancias son siempre las mismas]]. ¡Eso es un patrón, y un patrón se puede convertir en función!\n[[Escribe desde cero la función `acorde_mayor(fundamental)`.]] Tiene que recibir una nota, y retornar una lista con las 3 notas del acorde.\nPista: lo que cambia es el argumento, y lo que se mantiene es lo que le sumas.',
+      code: `${DOS_MAYORES}\n# Escribe aquí tu función acorde_mayor(fundamental)\n`,
       herramienta: 'caja',
       focus: 'codigo',
       task: {
@@ -162,10 +146,10 @@ export const CLASE5: Lesson = {
       },
     },
     {
-      title: 'Actividad 6: ahora el menor, y a tocar',
+      title: 'Actividad 5: ahora el menor, y a tocar',
       robotGif: 'caminando.gif',
-      text: 'El acorde menor tiene otro patrón. Compara `do_mayor` con `do_menor`: [[¿cuál de las notas es distinta?]]\n[[1. Escribe la función `acorde_menor(fundamental)`.]]\n[[2. Toca una progresión de al menos 4 acordes]] usando tus dos funciones. Como retornan una lista, se las puedes entregar directo a `play`: `play(acorde_mayor(60), 4)`.\nSi no sabes por dónde partir, prueba con 60 mayor, 57 menor, 65 mayor y 67 mayor.',
-      code: (snap) => `${desde(snap(PASO.mayor), `${LAB_LISTO}\n${F_MAYOR}`, con('acorde_mayor'))}\n# Escribe aquí tu función acorde_menor(fundamental)\n\n\n# Tu progresión de acordes:\n`,
+      text: 'El acorde menor suena más triste, y tiene otro patrón. Compara `do_menor` con `la_menor` y [[encuentra sus distancias]]. ¿En qué se diferencia del mayor?\n[[1. Escribe la función `acorde_menor(fundamental)`.]]\n[[2. Toca una progresión de al menos 4 acordes]] usando tus dos funciones. Como retornan una lista, se las puedes entregar directo a `play`: `play(acorde_mayor(60), 4)`.\nSi no sabes por dónde partir, prueba con 60 mayor, 57 menor, 65 mayor y 67 mayor.',
+      code: (snap) => `${soloDefs(snap(PASO.mayor), ['acorde_mayor'], [F_MAYOR])}\n${DOS_MENORES}\n# Escribe aquí tu función acorde_menor(fundamental)\n\n\n# Tu progresión de acordes:\n`,
       herramienta: 'caja',
       focus: 'codigo',
       task: {
@@ -180,7 +164,7 @@ export const CLASE5: Lesson = {
     },
     // ---- 5. Escalas ----
     {
-      title: 'Actividad 7: tu función de escalas',
+      title: 'Actividad 6: tu función de escalas',
       robotGif: 'mirando.gif',
       text: '¡Con las escalas pasa lo mismo! En el código están las notas de Do mayor, que parte en 60, y de Sol mayor, que parte en 67.\n[[¿Cuánto hay que sumarle a la primera nota para llegar a cada una de las otras?]] Cuenta en las dos escalas: las distancias son iguales.\n[[Escribe desde cero la función `escala_mayor(fundamental)`]], que retorna las 7 notas. Cuando la ejecutes, verás los saltos T y ½T de la clase pasada sobre el piano.',
       code: (snap) => `# ----- Mis funciones de acordes -----\n${soloDefs(snap(PASO.menor), ['acorde_mayor', 'acorde_menor'], [F_MAYOR, F_MENOR])}\n# ----- Escalas -----\nnotas_do_mayor = [60, 62, 64, 65, 67, 69, 71]\nnotas_sol_mayor = [67, 69, 71, 72, 74, 76, 78]\n\n# Escribe aquí tu función escala_mayor(fundamental)\n`,
@@ -195,7 +179,7 @@ export const CLASE5: Lesson = {
       },
     },
     {
-      title: 'Actividad 8: la escala menor, hecha canción',
+      title: 'Actividad 7: la escala menor, hecha canción',
       robotGif: 'boombox.gif',
       text: 'Última escala. Aquí tienes La menor, que parte en 57: [[busca su patrón y escribe la función `escala_menor(fundamental)`]].\nLuego, úsala: [[guarda una escala en una variable, y haz una melodía de al menos 8 notas con sus índices]], como en la clase pasada: `mi_escala[0]`, `mi_escala[2]`...\nAl final, cambia solo la fundamental. ¡La melodía entera se muda de tonalidad!',
       code: (snap) => `# ----- Mis funciones -----\n${soloDefs(snap(PASO.escala), ['acorde_mayor', 'acorde_menor', 'escala_mayor'], [F_MAYOR, F_MENOR, F_ESC_MAYOR])}\n# ----- Escala menor -----\nnotas_la_menor = [57, 59, 60, 62, 64, 65, 67]\n\n# Escribe aquí tu función escala_menor(fundamental)\n\n\n# Guarda una escala y haz tu melodía:\n`,
@@ -222,7 +206,7 @@ export const CLASE5: Lesson = {
       focus: 'herramienta',
     },
     {
-      title: 'Actividad 9: el pedal de arpegio',
+      title: 'Actividad 8: el pedal de arpegio',
       robotGif: 'mirando.gif',
       text: 'Un **arpegio** es un acorde con sus notas [[tocadas una después de la otra]].\n[[Escribe el pedal `arpegio(melodia)`]]: cada nota de la melodía se convierte en las 3 notas de su acorde mayor. Si entra `[60, 65]`, tiene que salir `[60, 64, 67, 65, 69, 72]`.\nGuíate por el pedal `octava`. ¿Cuántas veces habrá que usar `append` en cada vuelta?\nCuando funcione, [[enciende los dos pedales]] y mira cómo se escribe: una función dentro de la otra.',
       code: `${MELODIA}\n${F_OCTAVA}\n# Escribe aquí tu pedal arpegio(melodia)\n`,
