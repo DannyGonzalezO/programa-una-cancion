@@ -28,7 +28,7 @@ import { DrumPads } from './ui/DrumPads'
 import { Fretboard } from './ui/Fretboard'
 import { Piano } from './ui/Piano'
 import { EscalaViva, ListaViva, ModuloMusical, PanelImprovisar, type Improv } from './ui/Herramientas'
-import { LaboratorioAcordes, Maquinas, Pedalera, type EnPiano } from './ui/Maquinas'
+import { LaboratorioAcordes, Cajas, Pedalera, type EnPiano } from './ui/Maquinas'
 import { LA_MENOR, notasDelModulo, tonicaMidi } from './course/escalas'
 import './App.css'
 
@@ -347,9 +347,9 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
   const escalaHecha = (results[project.cells[0]?.id]?.listas?.find((l) => l.name === 'escala')?.values ?? []).filter((x): x is number => typeof x === 'number' && Number.isInteger(x) && x >= 0 && x <= 127)
   const biblio = results[project.cells.find((c) => c.biblioteca)?.id ?? '']
   const marcada = herramienta === 'escala' || herramienta === 'improvisar' ? escalaHecha : herramienta === 'propio' ? biblio?.propio?.escala ?? [] : herramienta === 'grados' || herramienta === 'modulo' || herramienta === 'tonalidades' ? notasDelModulo(modulo) : []
-  const [enPiano, setEnPiano] = useState<EnPiano>({ marcas: [], sonando: [] }) // lo que muestran las máquinas, el laboratorio y los pedales
+  const [enPiano, setEnPiano] = useState<EnPiano>({ marcas: [], sonando: [] }) // lo que muestran las cajas, el laboratorio y los pedales
   const mostrar = (p: Partial<EnPiano>) => setEnPiano((o) => ({ ...o, ...p }))
-  const exactas = herramienta === 'maquina' || herramienta === 'laboratorio' || herramienta === 'pedales'
+  const exactas = herramienta === 'caja' || herramienta === 'laboratorio' || herramienta === 'pedales'
   const colorPiano = exactas ? (p: number) => (enPiano.marcas[0] === p ? 'rosa' : enPiano.marcas.includes(p) ? 'amarillo' : null) : marcada.length ? (p: number) => (p % 12 === marcada[0] % 12 ? 'rosa' : marcada.some((x) => x % 12 === p % 12) ? 'amarillo' : null) : undefined
   const activos = Object.values(active).flat()
   const labOwner = groupCells.find((c) => c.view === 'lab')?.id ?? null
@@ -419,8 +419,8 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
         onAcorde={herramienta === 'modulo' && group === 'armonia' ? (l) => agregarLinea('armonia', l) : undefined}
         tonalidades={herramienta === 'tonalidades' ? nTonos : undefined} />}
 
-      {(herramienta === 'maquina' || herramienta === 'pedales') && project.cells[0] && (() => {
-        const c = project.cells[0], r = results[c.id], P = herramienta === 'maquina' ? Maquinas : Pedalera
+      {(herramienta === 'caja' || herramienta === 'pedales') && project.cells[0] && (() => {
+        const c = project.cells[0], r = results[c.id], P = herramienta === 'caja' ? Cajas : Pedalera
         return <P key={step} funciones={r?.funciones ?? []} listas={r?.listas ?? []} codigo={c.code} bpm={project.bpm} llamar={(e) => runLlamada(c.code, e, optsDe(c))} mostrar={mostrar} />
       })()}
       {herramienta === 'laboratorio' && <LaboratorioAcordes bpm={project.bpm} mostrar={mostrar} />}
@@ -446,7 +446,7 @@ function Workspace({ onMenu, settings, updateSettings, lesson }: { onMenu: () =>
             {features.guiaNotas && <>{' '}<NotesGuide /></>}
             {' '}{features.sound && <label>Sonido <select data-hl="sonido" className="sk" aria-label="Sonido del instrumento de abajo" value={current!.sound} onChange={(e) => patchCell(current!.id, { sound: e.target.value as Sound })}>{SOUNDS.filter((x) => features.sounds.includes(x)).map((x) => <option key={x} value={x}>{SOUND_LABEL[x]}</option>)}</select></label>}
             {current!.board === 'teclado'
-              ? <Piano playing={exactas ? [...soundingPitches, ...enPiano.sonando] : soundingPitches} sound={current!.sound} colorOf={colorPiano} saltos={herramienta === 'escala' ? escalaHecha : undefined} onNote={alTocar} />
+              ? <Piano playing={exactas ? [...soundingPitches, ...enPiano.sonando] : soundingPitches} sound={current!.sound} colorOf={colorPiano} saltos={herramienta === 'escala' ? escalaHecha : herramienta === 'caja' && enPiano.marcas.length > 4 ? enPiano.marcas : undefined} onNote={alTocar} />
               : <Fretboard kind={current!.board} sound={current!.sound} playing={soundingPitches} />}
           </>
         )}

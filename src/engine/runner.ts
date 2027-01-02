@@ -42,5 +42,5 @@ export const runCode = (code: string, opts: RunOpts = {}) => send<RunResult>({ c
 export const runVisualizer = (code: string) => send<VizResult>({ code, kind: 'viz' })
 /** Ejecuta el código y evalúa `expr` (para revisar las funciones del estudiante con entradas conocidas). */
 export const runProbe = (code: string, expr: string, opts: RunOpts = {}) => send<ProbeResult>({ code, kind: 'probe', expr, opts })
-/** Usa una función del estudiante como «máquina»: `expr` es la llamada, por ejemplo `acorde(60, acorde_mayor)`. */
+/** Usa una función del estudiante como una caja: `expr` es la llamada, por ejemplo `acorde_mayor(60)`. */
 export const runLlamada = (code: string, expr: string, opts: RunOpts = {}) => send<LlamadaResult>({ code, kind: 'llamar', expr, opts })

@@ -42,74 +42,71 @@ const comoSuena = (v: unknown, seguidas = false) => (esLista(v) ? (v.length > 4 
 
 interface MaqProps { funciones: Funcion[]; listas: Lista[]; codigo: string; bpm: number; llamar: Llamar; mostrar: Mostrar }
 
-/** Cada función del estudiante, como una máquina con una perilla por parámetro. */
-export function Maquinas(p: MaqProps) {
+/** Cada función del estudiante, como una caja: argumentos → nombre de la función → ejecutar → lo que hizo o entregó. */
+export function Cajas(p: MaqProps) {
   return (
-    <section className="win herramienta" aria-label="Tus máquinas">
-      <div className="herr-ttl">Tus máquinas <span className="muted">— cada función que defines con def aparece aquí</span></div>
+    <section className="win herramienta" aria-label="Tus funciones">
+      <div className="herr-ttl">Tus funciones <span className="muted">— cada función que defines con def aparece aquí como una caja</span></div>
       {p.funciones.length === 0 && <div className="muted">Todavía no hay ninguna función en tu código.</div>}
-      {[...p.funciones].reverse().slice(0, 4).map((f) => <Maquina key={f.name} f={f} {...p} />)}
+      {[...p.funciones].reverse().slice(0, 4).map((f) => <Caja key={f.name} f={f} {...p} />)}
     </section>
   )
 }
 
-const ENTEROS_CHICOS = /dur|tiempo|vec|rep|cant/i
-function Maquina({ f, listas, codigo, bpm, llamar, mostrar }: { f: Funcion } & MaqProps) {
+const CANTIDAD = /dur|tiempo|vec|rep|cant/i
+function Caja({ f, listas, codigo, bpm, llamar, mostrar }: { f: Funcion } & MaqProps) {
   const planas = listas.filter((l) => esLista(l.values)).map((l) => l.name)
-  const propias = planas.filter((n) => n.startsWith(`${f.name}_`)) // acorde → acorde_mayor, acorde_menor…
-  const opciones = propias.length ? propias : planas
-  const [vals, setVals] = useState<Record<string, number | string>>({})
+  const [vals, setVals] = useState<Record<string, string>>({})
+  const [falta, setFalta] = useState<string | null>(null)
   const [r, setR] = useState<LlamadaResult | null>(null)
   const tocar = useTocador(bpm, mostrar)
   const turno = useRef(0)
-  const valor = (q: Funcion['params'][number], v = vals) => {
-    if (q.lista) return opciones.includes(String(v[q.name])) ? String(v[q.name]) : opciones[0] ?? '[]'
-    return Number(v[q.name] ?? (ENTEROS_CHICOS.test(q.name) ? 1 : 60))
-  }
+  const texto = (q: Funcion['params'][number]) => vals[q.name] ?? (q.lista ? planas[0] ?? '[60, 64, 67]' : CANTIDAD.test(q.name) ? '1' : '60')
+  const llamada = `${f.name}(${f.params.map(texto).join(', ')})`
   useEffect(() => { setR(null) }, [codigo])
-  const usar = async (v = vals) => {
+  const ejecutar = async () => {
+    const vacio = f.params.find((q) => !texto(q).trim())
+    if (vacio) { setFalta(vacio.name); return }
     const t = ++turno.current
-    marcar('maquina')
-    const res = await llamar(`${f.name}(${f.params.map((q) => valor(q, v)).join(', ')})`)
-    if (t !== turno.current) return // ya movió la perilla otra vez
+    marcar('caja')
+    const res = await llamar(llamada)
+    if (t !== turno.current) return
     setR(res)
-    mostrar({ marcas: esLista(res.value) ? res.value.filter(esNota) : typeof res.value === 'number' ? [res.value] : [] })
-    tocar(res.events.length ? res.events : comoSuena(res.value))
+    mostrar({ marcas: esLista(res.value) ? res.value.filter(esNota) : [] })
+    tocar(res.events) // solo suena lo que la función toca; lo que retorna es un valor, y no suena por sí solo
   }
-  const cambiar = (k: string, x: number | string) => { const v = { ...vals, [k]: x }; setVals(v); void usar(v) }
+  const id = `caja-${f.name}`
   return (
-    <div className="maquina">
-      <div className="maq-nombre"><code>{f.name}</code></div>
-      <div className="maq-perillas">
-        {f.params.length === 0 && <span className="muted">Sin perillas: siempre hace lo mismo</span>}
-        {f.params.map((q) => {
-          const id = `maq-${f.name}-${q.name}`, v = valor(q), chico = ENTEROS_CHICOS.test(q.name)
-          return (
-            <label key={q.name} htmlFor={id}>{q.name}
-              {q.lista
-                ? <select id={id} className="sk" value={String(v)} onChange={(e) => cambiar(q.name, e.target.value)}>{opciones.length === 0 && <option>[]</option>}{opciones.map((o) => <option key={o}>{o}</option>)}</select>
-                : <span className="perilla"><input id={id} type="range" min={chico ? 1 : 48} max={chico ? 8 : 72} step={1} value={Number(v)} onChange={(e) => cambiar(q.name, Number(e.target.value))} /><b>{v}</b>{!chico && <span className="muted">{NOMBRES[Number(v) % 12]}</span>}</span>}
-            </label>
-          )
-        })}
+    <form className="caja" onSubmit={(e) => { e.preventDefault(); void ejecutar() }}>
+      <div className="caja-args">
+        {f.params.length === 0 ? <span className="muted">sin argumentos</span> : f.params.map((q) => (
+          <label key={q.name}><span>{q.name}</span>
+            <input className="sk" spellCheck={false} autoComplete="off" value={texto(q)} aria-describedby={`${id}-falta`} onChange={(e) => { setVals({ ...vals, [q.name]: e.target.value }); setFalta(null); setR(null) }} />
+          </label>
+        ))}
+        <span id={`${id}-falta`} className="maq-mal" aria-live="polite">{falta ? `Escribe un valor para ${falta}` : ''}</span>
       </div>
-      <button className="btn" data-hl="maquina" onClick={() => void usar()}>▶ Usar máquina</button>
+      <span className="flecha" aria-hidden="true">→</span>
+      <div className="caja-nombre"><code>{f.name}</code></div>
+      <span className="flecha" aria-hidden="true">→</span>
+      <button className="btn" type="submit" data-hl="caja">▶ Ejecutar</button>
       <div className="maq-salida" aria-live="polite">
-        {!r ? <span className="muted">Entrega: ¿?</span>
-          : !r.ok ? <span className="maq-mal">La máquina se trabó: {r.error?.message}</span>
-            : <>
-              {r.events.length > 0 && <span>♪ Tocó {r.events.length} {r.events.length === 1 ? 'nota' : 'notas'}. </span>}
-              {r.nada ? <span className={r.events.length ? 'muted' : 'maq-mal'}>{r.events.length ? 'No entrega ningún valor.' : 'No entregó nada: ¿le falta el return?'}</span> : <span>Entrega: <code>{signos(r.value)}</code></span>}
-            </>}
+        {!r ? <span className="muted">Ejecuta <code>{llamada}</code></span>
+          : !r.ok ? <span className="maq-mal">Hubo un error: {r.error?.message}</span>
+            : r.nada && !r.events.length ? <span className="maq-mal">No hizo ni retornó nada: ¿le falta el return?</span>
+              : <>
+                {r.events.length > 0 && <div><b>♪ Acción:</b> tocó {r.events.length} {r.events.length === 1 ? 'nota' : 'notas'}</div>}
+                {r.nada ? <div className="muted">No retorna ningún valor</div> : <div><b>↩ Retorna:</b> <code>{signos(r.value)}</code>{comoSuena(r.value).length > 0 && <>{' '}<button className="btn small" type="button" onClick={() => tocar(comoSuena(r.value))}>♪ Escuchar lo que retorna</button></>}</div>}
+              </>}
       </div>
-    </div>
+    </form>
   )
 }
 
 const MISTERIOS = [
-  { id: 'acorde_mayor', pista: 'Alegre y firme', d: [4, 7] },
-  { id: 'acorde_menor', pista: 'Triste y serio', d: [3, 7] },
-  { id: 'acorde_dis', pista: 'Tenso, como de película de miedo', d: [3, 6] },
+  { id: 'mayor', pista: 'Alegre y firme', d: [4, 7] },
+  { id: 'menor', pista: 'Triste y serio', d: [3, 7] },
+  { id: 'dis', pista: 'Tenso, como de película de miedo', d: [3, 6] },
 ]
 /** Laboratorio de acordes: descubrir de oído las distancias de cada tipo con dos perillas. */
 export function LaboratorioAcordes({ bpm, mostrar }: { bpm: number; mostrar: Mostrar }) {
@@ -135,7 +132,7 @@ export function LaboratorioAcordes({ bpm, mostrar }: { bpm: number; mostrar: Mos
         <div className="misterios">
           {MISTERIOS.map((m, i) => (
             <button key={m.id} className={`btn ${sel === i ? 'on' : ''}`} aria-pressed={sel === i} onClick={() => { setSel(i); tocar([{ pitches: [base, base + m.d[0], base + m.d[1]], start: 0, duration: 2 }].map((e) => e)) }}>
-              ▶ Misterio {i + 1}: {m.pista}{hallados.includes(m.id) && <b> ✔ [0, {m.d.join(', ')}]</b>}
+              ▶ Misterio {i + 1}: {m.pista}{hallados.includes(m.id) && <b> ✔ +{m.d[0]} y +{m.d[1]}</b>}
             </button>
           ))}
         </div>
@@ -146,7 +143,7 @@ export function LaboratorioAcordes({ bpm, mostrar }: { bpm: number; mostrar: Mos
           <button className="btn" onClick={() => mio()}>▶ Escuchar el mío</button>
         </div>
       </div>
-      <div aria-live="polite">{calzan === 2 ? <b>¡Es el misterio {sel + 1}! Sus distancias son [0, {d.join(', ')}]. Anótalas en tu código.</b> : <>Comparado con el misterio {sel + 1}: <b>{calzan} de 2</b> perillas en su lugar.</>}</div>
+      <div aria-live="polite">{calzan === 2 ? <b>¡Es el misterio {sel + 1}! Desde el {base} es [{base}, {base + d[0]}, {base + d[1]}]: la fundamental, +{d[0]} y +{d[1]}.</b> : <>Comparado con el misterio {sel + 1}: <b>{calzan} de 2</b> perillas en su lugar.</>}</div>
     </section>
   )
 }
